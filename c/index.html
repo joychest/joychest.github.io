@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joychest — can you beat my time?</title>
+<meta property="og:title" content="Joychest — can you beat my time?">
+<meta property="og:description" content="Same daily puzzle, 5 minutes. Free, offline.">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#FFC533;color:#0E1016;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}
+main{padding:28px;max-width:440px}
+.num{display:inline-block;background:#0E1016;color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
+h1{font-size:34px;line-height:1.15;margin:18px 0 8px}
+.res{font-size:22px;font-weight:800;margin:6px 0 22px}
+p{font-size:17px;line-height:1.45;margin:0 0 22px}
+a.btn{display:block;background:#0E1016;color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:16px;border-radius:18px;margin:10px 0}
+a.alt{background:#fff;color:#0E1016}
+small{display:block;margin-top:18px;opacity:.7}
+</style></head>
+<body><main>
+<span class="num" id="num">Joychest</span>
+<h1 id="h">Can you beat my time?</h1>
+<div class="res" id="res"></div>
+<p id="p">Same daily puzzle for everyone. Smart little puzzles, 5 minutes a day — free and offline.</p>
+<a class="btn" id="play" href="https://play.google.com/store/apps/details?id=dev.aliev.joychest">Get it on Google Play</a>
+<a class="btn alt" id="ios" href="https://apps.apple.com/app/id6842474415">Download on the App Store</a>
+<small id="s">Already have Joychest? Open this link on your phone.</small>
+</main>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search),L=(navigator.language||"en").slice(0,2);
+  var G={lights:["Lighthouse Logic","Маяки","Mayoqlar"],balls:["Tilt & Drop","Шары","Sharlar"],aryk:["Water Gates","Арыки","Ariqlar"],station:["Rail Yard Sort","Станция","Stansiya"]};
+  var i=L==="ru"?1:L==="uz"?2:0;
+  var TX=[["Can you beat my time?","Same daily puzzle for everyone. Smart little puzzles, 5 minutes a day — free and offline.","Get it on Google Play","Download on the App Store","Already have Joychest? Open this link on your phone."],
+          ["Побьёшь моё время?","Одна задача дня для всех. Умные головоломки на 5 минут в день — бесплатно и без интернета.","Скачать в Google Play","Скачать в App Store","Joychest уже есть? Откройте ссылку на телефоне."],
+          ["Vaqtimni yenga olasanmi?","Hammaga bitta kun topshirig‘i. Kuniga 5 daqiqalik aqlli boshqotirmalar — bepul va internetsiz.","Google Play’dan yuklab olish","App Store’dan yuklab olish","Joychest bormi? Havolani telefonda oching."]][i];
+  document.documentElement.lang=["en","ru","uz"][i];
+  document.getElementById("h").textContent=TX[0];document.getElementById("p").textContent=TX[1];
+  document.getElementById("play").textContent=TX[2];document.getElementById("ios").textContent=TX[3];document.getElementById("s").textContent=TX[4];
+  var d=q.get("d")||"",g=G[q.get("g")],t=+q.get("t")||0,s=Math.min(3,+q.get("s")||0),r=(q.get("r")||"").replace(/[^a-z0-9]/gi,"").slice(0,16);
+  if(/^\d{8}$/.test(d)){var n=Math.round((Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6))-Date.UTC(2026,11,1))/864e5)+1;if(n>0)document.getElementById("num").textContent="Joychest #"+n+(g?" · "+g[i]:"")}
+  if(t>0)document.getElementById("res").textContent="⏱ "+Math.floor(t/60)+":"+("0"+t%60).slice(-2)+(s?" "+"⭐".repeat(s):"");
+  var ref=encodeURIComponent("utm_source=challenge&utm_medium=link&utm_campaign="+(r||"none"));
+  document.getElementById("play").href="https://play.google.com/store/apps/details?id=dev.aliev.joychest&referrer="+ref;
+  var ua=navigator.userAgent;if(/iPhone|iPad|iPod/.test(ua))document.getElementById("play").style.display="none";else if(/Android/.test(ua))document.getElementById("ios").style.display="none";
+})();
+</script>
+</body></html>
