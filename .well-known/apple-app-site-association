@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["H3DJTJQTS4.uz.joychest.app"],
+        "components": [{ "/": "/c/*" }]
+      }
+    ]
+  }
+}
