@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.aliev.joychest",
+      "sha256_cert_fingerprints": ["C3:80:82:E2:F8:3C:53:31:4B:62:73:29:6B:0F:58:B3:A9:BF:16:13:08:49:45:08:DF:27:54:E0:17:AD:4B:50"]
+    }
+  }
+]
