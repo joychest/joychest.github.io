@@ -12,6 +12,7 @@ h1{font-size:34px;line-height:1.15;margin:18px 0 8px}
 p{font-size:17px;line-height:1.45;margin:0 0 22px}
 a.btn{display:block;background:#0E1016;color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:16px;border-radius:18px;margin:10px 0}
 a.alt{background:#fff;color:#0E1016}
+a.go{background:#0E1016;color:#FFC533;font-size:20px;padding:18px}
 small{display:block;margin-top:18px;opacity:.7}
 </style></head>
 <body><main>
@@ -19,7 +20,8 @@ small{display:block;margin-top:18px;opacity:.7}
 <h1 id="h">Can you beat my time?</h1>
 <div class="res" id="res"></div>
 <p id="p">Same daily puzzle for everyone. Smart little puzzles, 5 minutes a day — free and offline.</p>
-<a class="btn" id="play" href="https://play.google.com/store/apps/details?id=dev.aliev.joychest">Get it on Google Play</a>
+<a class="btn go" id="web" href="/play/">▶ Play now — in your browser</a>
+<a class="btn alt" id="play" href="https://play.google.com/store/apps/details?id=dev.aliev.joychest">Get it on Google Play</a>
 <a class="btn alt" id="ios" href="https://apps.apple.com/app/id6842474415">Download on the App Store</a>
 <small id="s">Already have Joychest? Open this link on your phone.</small>
 </main>
@@ -43,6 +45,16 @@ small{display:block;margin-top:18px;opacity:.7}
   if(t>0)document.getElementById("res").textContent="⏱ "+Math.floor(t/60)+":"+("0"+t%60).slice(-2)+(s?" "+"⭐".repeat(s):"");
   var ref=encodeURIComponent("utm_source=challenge&utm_medium=link&utm_campaign="+(r||"none"));
   document.getElementById("play").href="https://play.google.com/store/apps/details?id=dev.aliev.joychest&referrer="+ref;
+  // Игра в браузере (план 1.0.5, п. 2.1): те же параметры вызова, установка — после победы.
+  var web=document.getElementById("web");web.textContent=["▶ Play now — in your browser","▶ Играть сейчас — в браузере","▶ Hoziroq o‘ynash — brauzerda"][i];web.href="/play/"+location.search;
+  // Счётчик страниц (0.6): сервер Joychest пишет событие в аналитику, ключей на странице нет.
+  var id;try{id=localStorage.getItem("jc_web_id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem("jc_web_id",id)}}catch(e){id="anon"+Math.random().toString(36).slice(2,10)}
+  function hit(ev,x){try{var b={id:id,event:ev,g:q.get("g")||"",mode:lv>0?"level":"daily",r:r,lang:["en","ru","uz"][i],page:"c"};for(var k in x)b[k]=x[k];
+    var u="https://noxify.uk/api/joychest/v1/web/event",j=JSON.stringify(b);
+    if(navigator.sendBeacon)navigator.sendBeacon(u,new Blob([j],{type:"text/plain"}));else fetch(u,{method:"POST",body:j,keepalive:true,mode:"no-cors"})}catch(e){}}
+  hit("web_open");
+  document.getElementById("play").addEventListener("click",function(){hit("web_store",{store:"play"})});
+  document.getElementById("ios").addEventListener("click",function(){hit("web_store",{store:"ios"})});
   var ua=navigator.userAgent;if(/iPhone|iPad|iPod/.test(ua))document.getElementById("play").style.display="none";else if(/Android/.test(ua))document.getElementById("ios").style.display="none";
 })();
 </script>

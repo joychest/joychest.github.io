@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Joychest — play in your browser</title>
+<meta property="og:title" content="Joychest — can you beat my time?">
+<meta property="og:description" content="Play the same puzzle right in your browser. No install.">
+<style>
+html,body{margin:0;height:100%;background:#0E1016;overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0E1016}
+#cta{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;
+  background:#FFC533;color:#0E1016;border-radius:22px;padding:16px 16px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);
+  transform:translateY(160%);transition:transform .35s ease;z-index:5}
+#cta.on{transform:none}
+#cta h2{margin:0 26px 4px 0;font-size:19px;line-height:1.2}
+#cta p{margin:0 0 12px;font-size:14px;line-height:1.35}
+#cta a.btn{display:block;text-align:center;background:#0E1016;color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:13px;border-radius:16px}
+#cta button{position:absolute;top:8px;right:8px;border:0;background:none;font-size:20px;padding:6px 10px;cursor:pointer;color:#0E1016}
+</style></head>
+<body>
+<iframe id="game" title="Joychest" allow="autoplay"></iframe>
+<div id="cta" role="dialog" aria-live="polite">
+  <button id="x" aria-label="Close">✕</button>
+  <h2 id="ct"></h2><p id="cp"></p>
+  <a class="btn" id="cb" href="#"></a>
+</div>
+<script>
+/* Игра по ссылке-вызову прямо в браузере (Joychest 1.0.5, план 2.1).
+   Ссылка из приложения: /c/?d=ГГГГММДД&g=игра&t=сек&s=звёзды&r=код  или  /c/?g=игра&l=уровень&…
+   Сюда ведёт кнопка «Играть сейчас»: те же параметры. Игра — копия сборки игр приложения (game/),
+   прогресс она присылает снимками (postMessage, type:"state"): по ним видно победу.
+   Счётчик — POST на сервер Joychest (sendBeacon), без ключей на странице. */
+(function(){
+  var q=new URLSearchParams(location.search),L=(navigator.language||"en").slice(0,2).toLowerCase();
+  var i=L==="ru"?1:L==="uz"?2:0,LANG=["en","ru","uz"][i];
+  var IDS=["station","aryk","balls","lights","blocks","parking","flow","nono","merge","pairs","stack","solitaire","sudoku","bridges","water","diff","mahjong","match3","bubbles"];
+  var g=q.get("g");if(IDS.indexOf(g)<0)g="flow";
+  var d=q.get("d")||"",lv=Math.max(0,Math.min(9999,+q.get("l")||0)),t=Math.max(0,+q.get("t")||0),s=Math.min(3,Math.max(0,+q.get("s")||0));
+  var r=(q.get("r")||"").replace(/[^a-z0-9]/gi,"").slice(0,16);
+  // Задача дня: смещение от сегодня (1 — сегодня, до 60 дней назад); иначе — уровень (по умолчанию 1).
+  var mode="level",src="game/index.html?g="+g+"&lang="+LANG;
+  if(!lv&&/^\d{8}$/.test(d)){
+    var now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+    var off=Math.round((today-Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6)))/864e5)+1;
+    if(off>=1&&off<=60){mode="daily";src+="&daily="+off+(t?"&ch="+t+"&chs="+s:"")}
+  }
+  if(mode==="level")src+="&lvl="+(lv||1);
+  document.documentElement.lang=LANG;
+
+  var id;try{id=localStorage.getItem("jc_web_id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem("jc_web_id",id)}}catch(e){id="anon"+Math.random().toString(36).slice(2,10)}
+  function hit(ev,extra){try{var b={id:id,event:ev,g:g,mode:mode,r:r,lang:LANG,page:"play"};for(var k in extra)b[k]=extra[k];
+    var u="https://noxify.uk/api/joychest/v1/web/event",x=JSON.stringify(b);
+    if(navigator.sendBeacon)navigator.sendBeacon(u,new Blob([x],{type:"text/plain"}));else fetch(u,{method:"POST",body:x,keepalive:true,mode:"no-cors"})}catch(e){}}
+
+  var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua);
+  var ref=encodeURIComponent("utm_source=web_play&utm_medium=link&utm_campaign="+(r||"none"));
+  var store=ios?"https://apps.apple.com/app/id6842474415":"https://play.google.com/store/apps/details?id=dev.aliev.joychest&referrer="+ref;
+  var TX=[["Nice! You solved it 🎉","19 smart puzzle games and a new daily puzzle every day — free and offline.","Get Joychest free"],
+          ["Отлично, решено! 🎉","19 умных головоломок и новая задача дня каждый день — бесплатно и без интернета.","Скачать Joychest бесплатно"],
+          ["Zo‘r, yechildi! 🎉","19 ta aqlli boshqotirma va har kuni yangi kun topshirig‘i — bepul va internetsiz.","Joychest’ni bepul yuklab olish"]][i];
+  if(r)TX[1]=[ "🎁 Install with this link — you and your friend both get 150 coins. ","🎁 По этой ссылке — по 150 монет тебе и другу. ","🎁 Shu havola orqali — senga ham, do‘stingga ham 150 tangadan. "][i]+TX[1];
+  document.getElementById("ct").textContent=TX[0];document.getElementById("cp").textContent=TX[1];
+  var cb=document.getElementById("cb");cb.textContent=TX[2];cb.href=store;
+  cb.addEventListener("click",function(){hit("web_store",{store:ios?"ios":"play"})});
+  document.getElementById("x").addEventListener("click",function(){document.getElementById("cta").classList.remove("on")});
+
+  var base=null,won=false;
+  window.addEventListener("message",function(e){
+    var m;try{m=typeof e.data==="string"?JSON.parse(e.data):e.data}catch(x){return}
+    if(!m||m.type!=="state"||!m.games||!m.games[g])return;
+    var cur=m.games[g];
+    if(!base){base={level:cur.level||0,daily:!!cur.daily};return}
+    var win=mode==="daily"?(!base.daily&&cur.daily):(cur.level||0)>base.level;
+    if(win&&!won){won=true;hit("web_win");setTimeout(function(){document.getElementById("cta").classList.add("on")},1400)}
+  });
+  hit("web_play");
+  document.getElementById("game").src=src;
+})();
+</script>
+</body></html>
