@@ -113,12 +113,16 @@
     function goalsDone(){for(var i=0;i<goals.length;i++)if(goals[i].got<goals[i].n)return false;return iceLeft<=0}
 
     // Ход: обмен, затем каскад. Камень во льду не двигается.
-    function trySwap(a,b){if(busy||done||a===b)return;var ax=a%N,bx=b%N,ay=(a/N)|0,by=(b/N)|0;if(Math.abs(ax-bx)+Math.abs(ay-by)!==1)return;
+    // Свайп во время каскада не теряется: запоминаем два камня и меняем их, когда поле успокоится (не позже полутора секунд).
+    var queued=null;
+    function runQueued(){var q=queued;queued=null;if(!q||busy||done||Date.now()-q.t>1500)return;var a=-1,b=-1;for(var k=0;k<N*N;k++)if(g[k]){if(g[k].id===q.a)a=k;if(g[k].id===q.b)b=k}
+      if(a>=0&&b>=0)trySwap(a,b)}
+    function trySwap(a,b){if(busy&&!done&&a!==b&&g[a]&&g[b])queued={a:g[a].id,b:g[b].id,t:Date.now()};if(busy||done||a===b)return;var ax=a%N,bx=b%N,ay=(a/N)|0,by=(b/N)|0;if(Math.abs(ax-bx)+Math.abs(ay-by)!==1)return;
       hideHand();api.play();
       if(ice[a]||ice[b]){api.sfx("bad");shake(ice[a]?a:b);return}
       var A=g[a],B=g[b];if(!A||!B)return;
       var special=A.s&&B.s;
-      if(!special&&!swapOk(g,a,b)){busy=true;api.sfx("bad");g[a]=B;g[b]=A;drawGem(a);drawGem(b);later(function(){g[a]=A;g[b]=B;drawGem(a);drawGem(b);busy=false},180);return}
+      if(!special&&!swapOk(g,a,b)){busy=true;api.sfx("bad");g[a]=B;g[b]=A;drawGem(a);drawGem(b);later(function(){g[a]=A;g[b]=B;drawGem(a);drawGem(b);busy=false;runQueued()},180);return}
       hist.push(snapshot());if(hist.length>3)hist.shift();
       busy=true;moves--;g[a]=B;g[b]=A;drawGem(a);drawGem(b);api.sfx("move");hud();
       later(function(){
@@ -164,7 +168,7 @@
         var part=moves/d.moves;later(function(){api.win(part>=0.35?3:part>=0.15?2:1)},600);save();return}
       if(moves<=0){save();later(function(){api.lose(T("m3_out"),{revive:function(){moves+=5;hud();save()},reviveLabel:T("m3_more")})},300);return}
       if(!anyMove(g,ice)){api.toast(T("m3_mix"),1500);later(reshuffle,500)}
-      save()}
+      save();runQueued()}
     function goalsLeft(){var n=iceLeft;goals.forEach(function(x){n+=Math.max(0,x.n-x.got)});return n}
     function reshuffle(){var free=[];for(var k=0;k<N*N;k++)if(g[k]&&!ice[k])free.push(k);
       for(var t=0;t<30;t++){var items=free.map(function(k){return g[k]});for(var i=items.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),x=items[i];items[i]=items[j];items[j]=x}
@@ -185,11 +189,13 @@
     function cellAt(e){var rc=board.getBoundingClientRect(),sc=rc.width/BW,x=Math.floor((e.clientX-rc.left)/sc/cs),y=Math.floor((e.clientY-rc.top)/sc/cs);if(x<0||y<0||x>=N||y>=N)return -1;return y*N+x}
     function select(k){board.querySelectorAll(".jm3-g.sel").forEach(function(e){e.classList.remove("sel")});selK=k;if(k>=0&&g[k]&&els[g[k].id])els[g[k].id].classList.add("sel")}
     board.addEventListener("pointerdown",function(e){var k=cellAt(e);if(k<0)return;start={k:k,x:e.clientX,y:e.clientY};try{board.setPointerCapture(e.pointerId)}catch(x){}});
-    board.addEventListener("pointermove",function(e){if(!start)return;var dx=e.clientX-start.x,dy=e.clientY-start.y,th=cs*0.35*(board.getBoundingClientRect().width/BW);
+    function swipe(e){if(!start)return;var dx=e.clientX-start.x,dy=e.clientY-start.y,th=cs*0.35*(board.getBoundingClientRect().width/BW);
       if(Math.max(Math.abs(dx),Math.abs(dy))<th)return;var k=start.k,x=k%N,y=(k/N)|0,t;
       if(Math.abs(dx)>Math.abs(dy))t=dx>0?(x<N-1?k+1:-1):(x>0?k-1:-1);else t=dy>0?(y<N-1?k+N:-1):(y>0?k-N:-1);
-      start=null;select(-1);if(t>=0)trySwap(k,t)});
-    board.addEventListener("pointerup",function(e){if(!start)return;var k=start.k;start=null;
+      start=null;select(-1);if(t>=0)trySwap(k,t)}
+    board.addEventListener("pointermove",swipe);board.addEventListener("pointercancel",function(){start=null});
+    // Очень быстрый свайп приходит одним отпусканием, без промежуточных движений.
+    board.addEventListener("pointerup",function(e){swipe(e);if(!start)return;var k=start.k;start=null;
       if(selK>=0&&selK!==k){var a=selK;select(-1);var ax=a%N,ay=(a/N)|0,bx=k%N,by=(k/N)|0;if(Math.abs(ax-bx)+Math.abs(ay-by)===1){trySwap(a,k);return}}
       if(selK===k){select(-1);return}select(k);api.sfx("tap")});
     // Обучение: рука показывает первый ход.
