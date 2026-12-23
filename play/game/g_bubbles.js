@@ -196,12 +196,12 @@
   }
 
   var css=document.createElement("style");css.textContent=[
-".jbb{display:flex;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}",
-".jbb-fr{padding:10px;border-radius:30px;background:#6C5BC9;box-shadow:0 14px 0 #4A3C99,0 30px 26px #0e10164d}",
+".jbb{flex:none;width:max-content;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}",
+".jbb-fr{flex:none;padding:10px;border-radius:30px;background:#6C5BC9;box-shadow:0 14px 0 #4A3C99,0 30px 26px #0e10164d}",
 ".jbb-in{position:relative;border-radius:22px;overflow:hidden;box-shadow:inset 0 6px 0 #14163F;line-height:0}",
 ".jbb-c{display:block;touch-action:none;cursor:crosshair}",
-".jbb-cnt{position:absolute;left:14px;bottom:16px;width:64px;height:52px;border-radius:26px;background:#FFC533;box-shadow:0 6px 0 #C9960F;color:#0E1016;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-family:Manrope,system-ui,sans-serif;pointer-events:none}",
-".jbb-cnt b{font-size:20px;font-weight:800}.jbb-cnt span{font-size:10px;font-weight:700;margin-top:2px}.jbb-cnt.low{background:#FF4D6A;box-shadow:0 6px 0 #B3263F;color:#fff}",
+".jbb-cnt{position:absolute;left:14px;bottom:16px;min-width:64px;padding:0 8px;box-sizing:border-box;height:52px;border-radius:26px;background:#FFC533;box-shadow:0 6px 0 #C9960F;color:#0E1016;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-family:Manrope,system-ui,sans-serif;pointer-events:none}",
+".jbb-cnt b{font-size:20px;font-weight:800}.jbb-cnt span{font-size:12px;font-weight:700;margin-top:2px}.jbb-cnt.low{background:#FF4D6A;box-shadow:0 6px 0 #B3263F;color:#fff}",
 ".jbb-nx{position:absolute;right:12px;bottom:20px;display:flex;align-items:center;gap:6px;height:44px;padding:0 6px 0 14px;border:0;border-radius:22px;background:#3A3F99;color:#fff;font:800 13px Manrope,system-ui,sans-serif;cursor:pointer;line-height:1}",
 ".jbb-nx canvas{width:32px;height:32px}",
 ".jbb.win .jbb-fr{animation:jbbWin .6s ease-out}@keyframes jbbWin{50%{transform:translateY(-10px)}}",

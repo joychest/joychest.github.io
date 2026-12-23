@@ -55,7 +55,7 @@
   function create(st,api,d){
     var four=false;try{four=!!store.get("sol_4c",false)}catch(x){}
     var calm=false;try{calm=matchMedia("(prefers-reduced-motion:reduce)").matches||/[?&]rm=1(&|$)/.test(location.search)}catch(x){}
-    var W=Math.min(Math.min(innerWidth,560)-12,420),pad=8,gap=Math.max(4,Math.round(W*0.014)),cw=Math.floor((W-pad*2-gap*6)/7),ch=Math.round(cw*1.4);
+    var W=Math.min(Math.min(innerWidth,560)-12,420),BR=7,pad=6,gap=Math.max(4,Math.round(W*0.012)),cw=Math.floor((W-BR*2-pad*2-gap*6)/7),ch=Math.round(cw*1.4);
     var TH=Math.max(ch*4.2,Math.min(innerHeight*0.5,ch*6.6));  // высота поля столбцов
     var s,hist=[],done=false,dead=false,timers=[],joker=false,undos=0,passes=0,startAt=Date.now(),auto=false,stuckShown=false;
     function later(f,ms){var t=setTimeout(function(){if(!dead)f()},ms);timers.push(t);return t}
@@ -212,7 +212,7 @@
 
   var css=document.createElement("style");css.textContent=[
 ".jsol{perspective:900px;touch-action:none;user-select:none;-webkit-user-select:none}",
-".jsol-in{transform:rotateX(12deg);transform-origin:50% 100%;border-radius:18px;background:#1E8A5A;border:10px solid #8A5A2B;box-shadow:0 14px 0 #5A3A1A,0 32px 26px #0e10164d,inset 0 6px 0 #146B44}",
+".jsol-in{transform:rotateX(12deg);transform-origin:50% 100%;border-radius:18px;background:#1E8A5A;border:7px solid #8A5A2B;box-shadow:0 14px 0 #5A3A1A,0 32px 26px #0e10164d,inset 0 6px 0 #146B44}",
 ".jsol-top{display:flex;align-items:flex-start}.jsol-f{display:flex}.jsol-sp{flex:1}",
 ".jsol-slot,.jsol-w,.jsol-stock,.jsc{width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.13);box-sizing:border-box}",
 ".jsol-slot{position:relative;background:#146B44;box-shadow:inset 0 4px 0 #0E5535;display:flex;align-items:center;justify-content:center}",

@@ -187,7 +187,7 @@
 ".jmj-t.shake{animation:jmjShake .32s}@keyframes jmjShake{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}",
 ".jmj.mix .jmj-t:not(.gone){animation:jmjMix .45s ease-out}@keyframes jmjMix{40%{transform:scale(.86) rotate(-4deg)}}",
 ".jmj.win .jmj-tray{animation:jmjWin .6s ease-out}@keyframes jmjWin{50%{transform:rotateX(14deg) translateY(-10px)}}",
-".controls [data-id=shuf]{position:relative}.jmj-n{position:absolute;right:3px;top:3px;min-width:17px;height:17px;border-radius:9px;font-size:11px!important;line-height:17px!important;background:#FF7A1A;color:#fff;font:800 12px/20px Manrope,system-ui,sans-serif}",
+".controls [data-id=shuf]{position:relative}.jmj-n{position:absolute;right:3px;top:3px;min-width:17px;height:17px;border-radius:9px;font-size:12px!important;line-height:17px!important;background:#FF7A1A;color:#fff;font:800 12px/20px Manrope,system-ui,sans-serif}",
 ".controls [data-id=shuf].off{opacity:.5}",
 ".jmj-hand{position:absolute;font-size:36px;line-height:1;filter:drop-shadow(0 3px 4px #0005);pointer-events:none;z-index:99999;animation:jmjTap 1.1s ease-in-out infinite}",
 "@keyframes jmjTap{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(8px) scale(.88)}}",
