@@ -61,15 +61,15 @@
     function tap(b){if(done)return;hideHand();api.play();var k=+b.dataset.k;if(found[k])return;
       if(d.diffs.indexOf(k)>=0){found[k]=1;hintK=-1;api.sfx("note",Object.keys(found).length);api.buzz(12);render();save();
         if(Object.keys(found).length===d.diffs.length)return win();return}
-      miss++;api.sfx("err");api.buzz(30);b.classList.remove("no");void b.offsetWidth;b.classList.add("no");render();save();
+      miss++;api.mistake();api.sfx("err");api.buzz(30);b.classList.remove("no");void b.offsetWidth;b.classList.add("no");render();save();
       window.jcEv&&jcEv("diff_miss",{level:api.level,miss:miss});
       if(miss>=lives)lose()}
     function win(){done=true;root.classList.add("win");api.sfx("win");
       window.jcEv&&jcEv("diff_end",{level:api.level,result:"win",miss:miss,seconds:Math.round((Date.now()-startAt)/1000)});
-      later(function(){api.win(miss===0?3:miss===1?2:1)},700)}
+      api.arm(miss===0?3:miss===1?2:1);later(function(){api.win(miss===0?3:miss===1?2:1)},700)}
     function lose(){done=true;window.jcEv&&jcEv("diff_end",{level:api.level,result:"out",miss:miss,seconds:Math.round((Date.now()-startAt)/1000)});
       later(function(){api.lose(T("diff_out"),{revive:extra?null:function(){extra=true;done=false;lives+=2;render();save()},reviveLabel:T("diff_more")})},400)}
-    function hint(){if(done)return;for(var i=0;i<d.diffs.length;i++)if(!found[d.diffs[i]]){hintK=d.diffs[i];break}render();later(function(){hintK=-1;render()},2200)}
+    function hint(){if(done)return false;for(var i=0;i<d.diffs.length;i++)if(!found[d.diffs[i]]){hintK=d.diffs[i];break}render();later(function(){hintK=-1;render()},2200)}
     root.addEventListener("click",function(e){var b=e.target.closest(".jdf-c");b&&tap(b)});
     var hand=null;function hideHand(){if(hand){hand.remove();hand=null}}
     if(d.demo){later(function(){var b=root.querySelector('.jdf-c[data-t="b"][data-k="'+d.diffs[0]+'"]');if(!b)return;hand=document.createElement("div");hand.className="jdf-hand";hand.innerHTML='<svg viewBox="0 0 40 48" width="1em" height="1.2em" aria-hidden="true"><path d="M14 4a4 4 0 0 1 8 0v16l2-1a4 4 0 0 1 4 1l1 1a4 4 0 0 1 5 2v10c0 8-6 13-13 13h-2c-5 0-8-3-10-7l-6-10a3.5 3.5 0 0 1 6-3l5 6V4Z" fill="#fff" stroke="#262A6B" stroke-width="2.6" stroke-linejoin="round"/></svg>';

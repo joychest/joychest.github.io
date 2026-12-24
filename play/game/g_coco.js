@@ -285,7 +285,7 @@
 
     function win(){if(done)return;done=true;mood=1;moodT=9;root.classList.add("win");api.sfx("win");
       window.jcEv&&jcEv("coco_end",{level:api.level,result:"win",shots:shotsN,combo:comboMax,reach:Math.round(maxProg*100),sec:Math.round((Date.now()-startAt)/1000)});
-      later(function(){api.win(maxProg<0.55?3:maxProg<0.8?2:1)},700)}
+      api.arm(maxProg<0.55?3:maxProg<0.8?2:1);later(function(){api.win(maxProg<0.55?3:maxProg<0.8?2:1)},700)}
     function lose(){if(lost||done)return;lost=true;mood=2;moodT=9;shake=0.35;api.buzz([30,40,30]);
       window.jcEv&&jcEv("coco_end",{level:api.level,result:"lose",shots:shotsN,combo:comboMax,left:balls.length+pending.length,sec:Math.round((Date.now()-startAt)/1000)});
       later(function(){api.lose(T("cc_low"),{revive:revive,reviveLabel:"🥥 "+T("cc_back")})},450)}
@@ -301,11 +301,11 @@
         if(pair){if(i<balls.length-1&&balls[i+1].c===c&&joined(i)){var a=reach(balls[i].s-R);if(a!=null)return a}}
         else{var b=reach(balls[i].s);if(b!=null)return b}}return null}
     // Подсказка: тройка текущим шаром, иначе тройка следующим (меняем шары), иначе пара.
-    function hint(){if(done||lost)return;var best=findAim(cur,true);
+    function hint(){if(done||lost)return false;var best=findAim(cur,true);
       if(best==null&&findAim(nxt,true)!=null){swap();best=findAim(cur,true)}
       if(best==null)best=findAim(cur,false);
       if(best==null&&balls.length){var p0=at(P,Math.max(R,Math.min(LEN,balls[0].s)));best=Math.atan2(p0[1]-SY,p0[0]-SX)}
-      if(best==null)return;hintAim=best;later(function(){hintAim=null},2600)}
+      if(best==null)return false;hintAim=best;later(function(){hintAim=null},2600)}
 
     // ───── Рисование ─────
     function hud(){var n=balls.length+pending.length;cntEl.textContent=n;
@@ -381,7 +381,7 @@
         if(paused()){last=0}else{if(!done&&!lost){step(dt);moveShot(dt);if(!balls.length&&!pending.length&&!shot)win()}
           // Замер плавности 3D: после первой секунды каждые 45 кадров; если средний кадр дольше 30 мс или треть кадров
           // дольше 45 мс — переходим на плоский вид и запоминаем это для телефона.
-          if(r3&&!keep3&&last&&clock>1){seenN++;sumDt=(sumDt||0)+dt;if(dt>0.045)slowN++;if(seenN>=45){if(sumDt/seenN>0.030||slowN*3>seenN)drop3();seenN=0;slowN=0;sumDt=0}}
+          if(r3&&!keep3&&last&&clock>1){seenN++;sumDt=(sumDt||0)+dt;if(dt>0.045)slowN++;if(seenN>=45){if(sumDt/seenN>0.038||slowN*3>seenN)drop3();seenN=0;slowN=0;sumDt=0}}
           render(dt)}
         raf=requestAnimationFrame(tick)})}
 

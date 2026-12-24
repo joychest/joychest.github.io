@@ -97,14 +97,15 @@
       api.status(T("bridges_done","<b>"+good+"</b>",isl.length))}
     function cycle(k){if(done)return;hideHand();api.play();
       var next=(val[k]+1)%3;if(next>0&&E[k].cross.some(function(x){return val[x]>0})){api.sfx("err");api.buzz(25);return}
-      hist.push(val.slice());val[k]=next;moves++;hintE=-1;api.sfx(next?"tap":"undo",0);api.buzz(8);render();save();check()}
+      hist.push({v:val.slice(),m:moves});val[k]=next;moves++;hintE=-1;api.sfx(next?"tap":"undo",0);api.buzz(8);render();save();check()}
     function check(){if(!isl.every(function(p,i){return sum(i)===p.n}))return;
       if(!connected(isl,E,val)){if(!netWarned){netWarned=true;api.toast(T("bridges_net"),2600)}return}
       done=true;root.classList.add("win");api.sfx("win");
-      var need=d.sol.filter(function(v){return v>0}).length;
+      var need=d.sol.filter(function(v){return v>0}).length,taps=d.sol.reduce(function(a,b){return a+b},0); // двойной мост — два касания
+      var top3=Math.max(Math.ceil(need*1.6),Math.ceil(taps*1.15)),top2=Math.max(need*3,taps*2);
       window.jcEv&&jcEv("bridges_end",{level:api.level,moves:moves,need:need,seconds:Math.round((Date.now()-startAt)/1000)});
-      later(function(){api.win(moves<=Math.ceil(need*1.6)?3:moves<=need*3?2:1)},700)}
-    function undo(){if(done||!hist.length)return;val=hist.pop();api.sfx("tap");render();save()}
+      api.arm(moves<=top3?3:moves<=top2?2:1);later(function(){api.win(moves<=top3?3:moves<=top2?2:1)},700)}
+    function undo(){if(done||!hist.length)return;var h=hist.pop();val=h.v;moves=h.m;api.sfx("tap");render();save()}
     // Палец от острова к соседу: направление — по смещению, остров — ближайший по этой прямой.
     var from=-1,sx=0,sy=0;
     function pd(e){var b=e.target.closest(".jbr-i");if(!b||done)return;e.preventDefault();from=+b.dataset.i;sx=e.clientX;sy=e.clientY;b.classList.add("press")}
@@ -120,8 +121,8 @@
       picked=-1;Array.prototype.forEach.call(isEl.children,function(c){c.classList.remove("pick")});if(k>=0)cycle(k);else{api.sfx("err")}}
     root.addEventListener("pointerdown",pd);window.addEventListener("pointerup",pu);
     // Подсказка: первый мост решения, которого не хватает или который лишний.
-    function hint(){if(done)return;var k=-1;for(var i=0;i<E.length;i++)if(val[i]!==d.sol[i]){k=i;break}if(k<0)return;
-      if(val[k]>d.sol[k]){hist.push(val.slice());val[k]=d.sol[k];render();save();check();return}
+    function hint(){if(done)return false;var k=-1;for(var i=0;i<E.length;i++)if(val[i]!==d.sol[i]){k=i;break}if(k<0)return false;
+      if(val[k]>d.sol[k]){hist.push({v:val.slice(),m:moves});val[k]=d.sol[k];render();save();check();return}
       hintE=k;render();later(function(){hintE=-1;render()},2200)}
     // Обучение: рука ведёт от первого острова ко второму.
     var hand=null,handT=0;function hideHand(){if(hand){clearInterval(handT);hand.remove();hand=null}}

@@ -105,7 +105,7 @@
     function undo(){if(done||!hist.length)return;var h=hist.pop();body=h.b;eaten=h.e;steps=h.s;api.sfx("tap");render();save()}
     function win(){done=true;root.classList.add("win");api.sfx("win");
       window.jcEv&&jcEv("snake_end",{level:api.level,result:"win",steps:steps,opt:d.opt,limit:limit,seconds:Math.round((Date.now()-startAt)/1000)});
-      later(function(){api.win(steps<=d.opt?3:steps<=d.opt+2?2:1)},650)}
+      api.arm(steps<=d.opt?3:steps<=d.opt+2?2:1);later(function(){api.win(steps<=d.opt?3:steps<=d.opt+2?2:1)},650)}
     function fail(msg){done=true;
       window.jcEv&&jcEv("snake_end",{level:api.level,result:"out",steps:steps,opt:d.opt,limit:limit,seconds:Math.round((Date.now()-startAt)/1000)});
       later(function(){api.lose(msg,{undo:hist.length?function(){done=false;undo();undo();undo()}:null,

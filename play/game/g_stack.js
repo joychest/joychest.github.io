@@ -125,10 +125,10 @@
     }
     function win(){done=true;finish("win");root.classList.add("win");api.sfx("win");
       var placed=Math.max(1,tower.length-2),share=perfect/placed;
-      later(function(){api.win(share>=0.5?3:share>=0.25?2:1)},700)}
+      api.arm(share>=0.5?3:share>=0.25?2:1);later(function(){api.win(share>=0.5?3:share>=0.25?2:1)},700)}
     function miss(){done=true;finish("miss");root.classList.add("shake");
       later(function(){api.lose(T("stack_miss"),{near:tower.length-1>=d.goal-2?T("stack_miss"):null,
-        revive:revived?null:function(){revived=true;done=false;root.classList.remove("shake");var top=tower[tower.length-1],w=Math.max(8,top.w/2);tower.push({x:top.x+top.w/4,w:w,c:tower.length-1});draw();status();save();later(newBlock,200)},
+        revive:revived?null:function(){revived=true;done=false;root.classList.remove("shake");var top=tower[tower.length-1],w=Math.max(8,top.w/2);tower.push({x:top.x+top.w/4,w:w,c:tower.length-1});draw();status();save();if(tower.length-1>=d.goal)return win();later(newBlock,200)},
         reviveLabel:T("stack_revive")})},450)}
     // Касание в любом месте экрана игры, кроме кнопок. Момент касания — по времени события, а не по кадру.
     var area=st.closest(".screen")||st;
@@ -139,7 +139,7 @@
     var hand=null;
     function hideHand(){if(hand){hand.remove();hand=null}}
     if(d.demo&&tower.length<=2){hand=document.createElement("div");hand.className="jcs-hand";hand.innerHTML='<svg viewBox="0 0 40 48" width="1em" height="1.2em" aria-hidden="true"><path d="M14 4a4 4 0 0 1 8 0v16l2-1a4 4 0 0 1 4 1l1 1a4 4 0 0 1 5 2v10c0 8-6 13-13 13h-2c-5 0-8-3-10-7l-6-10a3.5 3.5 0 0 1 6-3l5 6V4Z" fill="#fff" stroke="#262A6B" stroke-width="2.6" stroke-linejoin="round"/></svg>';root.appendChild(hand)}
-    function hint(){if(done)return;slowLeft=3;flash(T("stack_slow"))}
+    function hint(){if(done)return false;slowLeft=3;flash(T("stack_slow"))}
     api.controls([api.hintBtn(),{label:IC.restart,onClick:api.restart}]);
     var hb=api.button("hint");hb&&(hb.innerHTML=hb.innerHTML.replace(/^(<svg[\s\S]*?<\/svg>)/,'$1 '));
     draw();status();newBlock();raf=requestAnimationFrame(tick);

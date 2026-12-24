@@ -20,6 +20,9 @@
     pl:{merge_t:"Łączenie",merge_tag:"Przesuwaj, łącz, dojdź do celu",merge_goal:"Cel {0}",merge_moves:"Ruchy {0}",merge_left:"Zostało ruchów: {0}",merge_stuck:"Brak ruchów",merge_out:"Koniec ruchów",merge_revive:"Usuń 3 małe płytki",merge_undo:"Cofnij",merge_tip:"Przesuwaj: takie same liczby się łączą"}
   };
   for(var L in TXT)if(STR[L])Object.assign(STR[L],TXT[L]);
+  // Правила из паузы. Языки без своего текста берут английский.
+  var HELP={"en": "Swipe to slide every tile. Two equal numbers merge into one that is twice as big. Reach the goal tile before the board fills up.", "ru": "Свайп сдвигает все плитки сразу. Две одинаковые сливаются в одну, вдвое больше. Соберите нужное число, пока на поле есть место.", "uz": "Svayp barcha plitkalarni birdaniga suradi. Ikkita bir xil son birlashib, ikki baravar katta bo‘ladi. Maydon to‘lib qolmasdan kerakli sonni yig‘ing.", "es": "Desliza para mover todas las fichas. Dos números iguales se fusionan en uno el doble de grande. Llega a la meta antes de que se llene el tablero.", "pt": "Deslize para mover todas as peças. Dois números iguais se juntam em um com o dobro do valor. Alcance a meta antes que o tabuleiro encha.", "id": "Geser untuk menggerakkan semua ubin. Dua angka yang sama bergabung menjadi dua kali lipat. Capai target sebelum papan penuh.", "tr": "Kaydırınca tüm taşlar birlikte hareket eder. İki eşit sayı birleşip iki katına çıkar. Tahta dolmadan hedef sayıya ulaş.", "hi": "स्वाइप से सभी टाइलें एक साथ खिसकती हैं। दो बराबर संख्याएँ मिलकर दोगुनी हो जाती हैं। बोर्ड भरने से पहले लक्ष्य तक पहुँचें।", "fil": "Mag-swipe para igalaw ang lahat ng tile. Nagsasama ang dalawang magkaparehong numero at nadodoble. Abutin ang target bago mapuno ang board.", "vi": "Vuốt để trượt mọi ô cùng lúc. Hai số giống nhau gộp thành một số gấp đôi. Đạt mục tiêu trước khi bàn đầy."};
+  for(var H in STR)if(!STR[H].merge_help)STR[H].merge_help=HELP[H]||HELP.en;
 
   var ICON='<svg viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="16" fill="#b45309" stroke="#fff" stroke-width="3"/><rect x="11" y="11" width="19" height="19" rx="5" fill="#fde68a"/><rect x="34" y="11" width="19" height="19" rx="5" fill="#fb923c"/><rect x="11" y="34" width="19" height="19" rx="5" fill="#f97316"/><rect x="34" y="34" width="19" height="19" rx="5" fill="#fff7ed"/><text x="43.5" y="48" font-size="11" font-weight="800" text-anchor="middle" fill="#b45309" font-family="system-ui,sans-serif">2048</text></svg>';
 
@@ -146,7 +149,7 @@
     function stars(){var mm=minMoves(d.goal);return moves<=Math.ceil(mm*1.25)?3:moves<=Math.ceil(mm*1.6)?2:1}
     function win(){done=true;api.sfx("win");api.buzz([20,30,40]);
       later(function(){root.classList.add("win");var t=null;for(var q in cellT)if(cellT[q].v>=d.goal)t=cellT[q];t&&bounce(t.in,"crown")},MS+20);
-      later(function(){api.win(stars())},MS+750)}
+      api.arm(stars());later(function(){api.win(stars())},MS+750)}
     // Обучение: проиграть нельзя — если поле забилось, убираем три младшие плитки.
     function clearSmall(n){var ks=[];g.forEach(function(v,k){v>0&&ks.push(k)});ks.sort(function(a,b){return g[a]-g[b]});ks.slice(0,n).forEach(function(k){g[k]=0})}
     function stuck(){
@@ -193,7 +196,7 @@
     if(d.demo&&moves===0){hand=document.createElement("div");hand.className="jcm-hand";hand.innerHTML="<svg viewBox=\"0 0 40 48\" width=\"1em\" height=\"1.2em\" aria-hidden=\"true\"><path d=\"M14 4a4 4 0 0 1 8 0v16l2-1a4 4 0 0 1 4 1l1 1a4 4 0 0 1 5 2v10c0 8-6 13-13 13h-2c-5 0-8-3-10-7l-6-10a3.5 3.5 0 0 1 6-3l5 6V4Z\" fill=\"#fff\" stroke=\"#262A6B\" stroke-width=\"2.6\" stroke-linejoin=\"round\"/><path d=\"M22 20v8M28 22v7\" stroke=\"#262A6B\" stroke-width=\"2\" stroke-linecap=\"round\"/></svg>";root.appendChild(hand);
       var dir=best(g,N,d.seed,step),dx=[-1,1,0,0][dir<0?0:dir],dy=[0,0,-1,1][dir<0?0:dir],ph=0;
       handT=setInterval(function(){ph=(ph+1)%2;var cx=size/2-16+(ph?dx*size*0.28:0),cy=size/2-12+(ph?dy*size*0.28:0);hand.style.left=cx+"px";hand.style.top=cy+"px";hand.style.opacity=ph?1:.35},600)}
-    function hint(){if(done)return;if(settleT)rebuild();var dir=best(g,N,d.seed,step);if(dir<0)return;
+    function hint(){if(done)return false;if(settleT)rebuild();var dir=best(g,N,d.seed,step);if(dir<0)return false;
       var old=root.querySelector(".jcm-arrow");old&&old.remove();
       var ar=document.createElement("div");ar.className="jcm-arrow d"+dir;ar.innerHTML='<span>'+["←","→","↑","↓"][dir]+'</span>';root.appendChild(ar);later(function(){ar.remove()},1600)}
     api.controls([{label:IC.undo+" "+T("merge_undo"),id:"undo",onClick:doUndo},api.hintBtn(),{label:IC.restart,onClick:api.restart}]);

@@ -83,7 +83,7 @@
       if(w===pr.b)return win();pickSel();render();save();
       if(chain.length-1>=limit)lose()}
     function win(){done=true;render();root.classList.add("win");api.sfx("win");var n=chain.length-1;end("win");
-      later(function(){api.win(n<=opt&&!helped?3:n<=opt+2?2:1)},900)}
+      api.arm(n<=opt&&!helped?3:n<=opt+2?2:1);later(function(){api.win(n<=opt&&!helped?3:n<=opt+2?2:1)},900)}
     function lose(){done=true;end("lose");later(function(){api.lose(T("chain_out"),{undo:function(){done=false;back();},revive:extra>=2?null:function(){extra++;limit+=4;done=false;render();save()},reviveLabel:T("chain_more")})},400)}
     function end(kind){window.jcEv&&jcEv("chain_end",{level:api.level,lang:lang,result:kind,steps:chain.length-1,best:opt,helped:helped,seconds:Math.round((Date.now()-startAt)/1000)})}
     function back(){if(chain.length<2||!D)return;delete changed[chain.length-1];chain.pop();done=false;pickSel();api.sfx("tap");render();save()}

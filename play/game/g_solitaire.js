@@ -50,6 +50,53 @@
     else{idx=l-2;if(idx>=n)idx=(idx*7)%n;if(typeof isHard==="function"&&isHard(l))idx=Math.min(n-1,idx+Math.floor(n/3))}
     var p=SOL_PRE[idx].split(":"),d=deal(+p[0]);d.found=[-1,-1,-1,-1];d.opt=+p[1];d.seed=+p[0];return d}
 
+  // ───────── Решение для подсказки ─────────
+  // Тот же перебор, что в tools/games/solitaire/solver.js, но от текущего поля и с путём. Работает в фоновом потоке,
+  // чтобы игра не замирала; закрытые карты решателю видны — он ведёт к победе, а не к ходу «лишь бы можно».
+  function solPlan(q,limit){
+    var cols=q.cols.map(function(c){return c.slice()}),down=q.down.slice(),found=q.found.slice(),talon=q.talon.slice(),p=q.p,nodes=0,seen={},path=[];
+    var rank=function(c){return c%13},suit=function(c){return(c/13)|0},red=function(c){var s=suit(c);return s===1||s===2};
+    var fits=function(c,o){return rank(o)===rank(c)+1&&red(o)!==red(c)};
+    function sig(){return found.join(",")+"|"+cols.map(function(c){return c.join(".")}).join("/")}
+    function key(){return found.join(",")+"|"+p+"|"+talon.join(".")+"|"+cols.map(function(c,i){return down[i]+":"+c.join(".")}).sort().join("/")}
+    function safe(c){var r=rank(c),s=suit(c);if(found[s]!==r-1)return false;if(r<=1)return true;var o=red(c)?[0,3]:[1,2];return found[o[0]]>=r-1&&found[o[1]]>=r-1}
+    function cost(j){return j>=p-1?j-(p-1):(talon.length-(p-1))+j+1}
+    function dfs(depth){
+      if(++nodes>limit||depth>400)return -1;
+      var un=[],n0=path.length,mv=true;
+      while(mv){mv=false;
+        for(var i=0;i<7;i++){var c=cols[i];if(c.length&&c.length>down[i]&&safe(c[c.length-1])){path.push([sig(),"tf",i]);var cd=c.pop();found[suit(cd)]++;un.push(["t",i,cd]);if(c.length&&down[i]>=c.length){down[i]--;un.push(["u",i])}mv=true}}
+        if(p>0&&safe(talon[p-1])){var cw=talon[p-1];path.push([sig(),"w",cw,-1]);talon.splice(p-1,1);p--;found[suit(cw)]++;un.push(["w",p,cw]);mv=true}}
+      function back(){for(var k=un.length-1;k>=0;k--){var u=un[k];if(u[0]==="t"){found[suit(u[2])]--;cols[u[1]].push(u[2])}else if(u[0]==="u")down[u[1]]++;else{found[suit(u[2])]--;talon.splice(u[1],0,u[2]);p=u[1]+1}}path.length=n0}
+      if(found[0]===12&&found[1]===12&&found[2]===12&&found[3]===12)return 1;
+      var k0=key();if(seen[k0]){back();return 0}seen[k0]=1;
+      var ms=[];
+      for(var i1=0;i1<7;i1++){var c1=cols[i1];if(!c1.length||c1.length<=down[i1])continue;
+        for(var a=down[i1];a<c1.length;a++){var card=c1[a],rev=a===down[i1]&&down[i1]>0,emp=a===0,spl=a>down[i1]&&found[suit(c1[a-1])]===rank(c1[a-1])-1;
+          if(!(a===down[i1]||spl))continue;
+          for(var j=0;j<7;j++){if(j===i1)continue;var t=cols[j];if(t.length?fits(card,t[t.length-1]):(rank(card)===12&&a>0)){ms.push({pr:rev?0:spl?1:emp?2:4,f:0,i:i1,a:a,j:j,cost:0});if(!t.length)break}}}
+        var top=c1[c1.length-1];if(found[suit(top)]===rank(top)-1)ms.push({pr:c1.length-1===down[i1]&&down[i1]>0?0:3,f:1,i:i1,cost:0})}
+      for(var x=0;x<talon.length;x++){var ct=talon[x],cs=cost(x);if(found[suit(ct)]===rank(ct)-1)ms.push({pr:2,f:2,x:x,j:-1,cost:cs});
+        for(var j2=0;j2<7;j2++){var t2=cols[j2];if(t2.length?fits(ct,t2[t2.length-1]):rank(ct)===12){ms.push({pr:3,f:2,x:x,j:j2,cost:cs});if(!t2.length)break}}}
+      ms.sort(function(m,n){return m.pr-n.pr||m.cost-n.cost});
+      for(var q1=0;q1<ms.length;q1++){var m=ms[q1],r,n1=path.length;
+        if(m.f===0){path.push([sig(),"tt",m.i,m.a,m.j]);var src=cols[m.i],run=src.splice(m.a),rv=src.length&&down[m.i]>=src.length;if(rv)down[m.i]--;cols[m.j].push.apply(cols[m.j],run);
+          r=dfs(depth+1);if(r)return r;cols[m.j].length-=run.length;if(rv)down[m.i]++;src.push.apply(src,run)}
+        else if(m.f===1){path.push([sig(),"tf",m.i]);var s2=cols[m.i],c2=s2.pop(),rv2=s2.length&&down[m.i]>=s2.length;if(rv2)down[m.i]--;found[suit(c2)]++;
+          r=dfs(depth+1);if(r)return r;found[suit(c2)]--;if(rv2)down[m.i]++;s2.push(c2)}
+        else{var c3=talon[m.x],op=p;path.push([sig(),"w",c3,m.j]);talon.splice(m.x,1);p=m.x;if(m.j<0)found[suit(c3)]++;else cols[m.j].push(c3);
+          r=dfs(depth+1);if(r)return r;if(m.j<0)found[suit(c3)]--;else cols[m.j].pop();talon.splice(m.x,0,c3);p=op}
+        path.length=n1}
+      back();return 0}
+    return dfs(0)===1?path:null}
+  var solW=null,solCb={},solId=0;
+  function solAsk(q,cb){
+    if(solW===null)try{solW=new Worker(URL.createObjectURL(new Blob([String(solPlan)+"\nonmessage=function(e){var p=null;try{p=solPlan(e.data.q,120000)}catch(x){}postMessage({id:e.data.id,p:p})}"],{type:"text/javascript"})));
+      solW.onmessage=function(e){var c=solCb[e.data.id];delete solCb[e.data.id];c&&c(e.data.p)};
+      solW.onerror=function(){solW=false;var cs=solCb;solCb={};for(var k in cs)cs[k](null)}}catch(x){solW=false}
+    if(!solW){var p=null;try{p=solPlan(q,6000)}catch(x){}return cb(p)}
+    solCb[++solId]=cb;solW.postMessage({id:solId,q:q})}
+
   // ───────── Игра ─────────
   var GLY=["\u2660\uFE0E","\u2665\uFE0E","\u2666\uFE0E","\u2663\uFE0E"],RK=["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
   function create(st,api,d){
@@ -127,7 +174,7 @@
       later(checkStuck,250)}
     function win(){done=true;root.classList.add("win");api.sfx("win");end("win");
       var st3=s.moves<=Math.ceil(d.opt*1.3)?3:s.moves<=Math.ceil(d.opt*1.7)?2:1;
-      later(function(){api.win(st3)},calm?200:900)}
+      api.arm(st3);later(function(){api.win(st3)},calm?200:900)}
     function end(kind){window.jcEv&&jcEv("solitaire_end",{level:api.level,result:kind,moves:s.moves,opt:d.opt,undos:undos,passes:passes,auto:auto,seconds:Math.round((Date.now()-startAt)/1000)})}
     // Все карты открыты, колода пуста — игра доигрывает сама.
     function autoFinish(){auto=true;api.toast(T("sol_auto"),1600);
@@ -154,7 +201,7 @@
           var ok=function(){box&&box.remove&&box.remove();joker=true;status();api.toast(T("sol_joker_on"),3000)};
           if(typeof SDK!=="undefined"&&SDK.rewarded)SDK.rewarded("joker").then(function(r){if(r)ok();else{btn.disabled=false;api.toast(T("ad_none"))}});else ok()}},
         {label:IC.restart+" "+T("sol_restart"),onClick:function(){api.restart()}}])}
-    function undo(){if(done||auto||!hist.length)return;var h=hist.pop();s.cols=h.cols;s.down=h.down;s.found=h.found;s.stock=h.stock;s.waste=h.waste;s.moves=h.moves+1;undos++;api.sfx("tap");render();save()}
+    function undo(){if(done||auto||!hist.length)return;var h=hist.pop();s.cols=h.cols;s.down=h.down;s.found=h.found;s.stock=h.stock;s.waste=h.waste;s.moves=h.moves;undos++;api.sfx("tap");render();save()}
 
     // ───────── Касание и перетаскивание ─────────
     var drag=null;
@@ -183,8 +230,23 @@
     root.addEventListener("pointerdown",pd);window.addEventListener("pointermove",pm);window.addEventListener("pointerup",pu);window.addEventListener("pointercancel",pc);
     stEl.addEventListener("click",draw);
 
-    // Подсказка: подсвечивает допустимый ход (открыть закрытую карту, в дом, из колоды) или колоду.
-    function hint(){if(done||auto)return;var best=null,score=-1;
+    // Подсказка ведёт по найденному решению; решение помним по виду столбцов и домов, пока игрок с него не сошёл.
+    var plan={};
+    function sigNow(){return s.found.map(function(p){return p.length-1}).join(",")+"|"+s.cols.map(function(c){return c.join(".")}).join("/")}
+    function solve(cb){var k=sigNow();if(plan[k])return cb(plan[k]);
+      solAsk({cols:s.cols,down:s.down,found:s.found.map(function(p){return p.length-1}),talon:s.waste.concat(s.stock.slice().reverse()),p:s.waste.length},function(path){
+        if(dead||done)return;if(path){plan={};path.forEach(function(x){plan[x[0]]=x.slice(1)})}cb(plan[sigNow()]||null)})}
+    function glow(mark){mark.forEach(function(el){el.classList.add("hl")});later(function(){mark.forEach(function(el){el.classList.remove("hl")})},1800)}
+    function colEnd(ci){return colEls[ci].lastChild||colEls[ci]}
+    function hint(){if(done||auto)return false;solve(function(m){if(done||auto)return;
+      if(!m)return simple();
+      if(m[0]==="tt")return glow([colEls[m[1]].children[m[2]],colEnd(m[3])]);
+      if(m[0]==="tf"){var c=s.cols[m[1]];return glow([colEnd(m[1]),fEls[suit(c[c.length-1])]])}
+      if(s.waste[s.waste.length-1]!==m[1])return glow([stEl]);
+      glow([wEl.firstChild,m[2]<0?fEls[suit(m[1])]:colEnd(m[2])])})}
+    later(function(){done||auto||d.demo||solve(function(){})},700);
+    // Запасная подсказка: решение не нашлось — показываем допустимый ход или колоду.
+    function simple(){var best=null,score=-1;
       for(var ci=0;ci<7;ci++){var col=s.cols[ci];for(var i=s.down[ci];i<col.length;i++){var src={t:"col",ci:ci,i:i},dst=bestDst(src);if(!dst)continue;
         var sc=dst.t==="f"?(i===s.down[ci]&&s.down[ci]>0?6:4):i===s.down[ci]&&s.down[ci]>0?5:i===s.down[ci]&&i>0&&s.cols[dst.ci].length?2:i>s.down[ci]&&canFound(col[i-1])?3:-1;
         if(sc>score){score=sc;best={src:src,dst:dst}}}}
@@ -193,7 +255,7 @@
       if(best){var se=best.src.t==="col"?colEls[best.src.ci].children[best.src.i]:wEl.firstChild;se&&mark.push(se);
         var de=best.dst.t==="f"?fEls[best.dst.fi]:colEls[best.dst.ci].lastChild||colEls[best.dst.ci];de&&mark.push(de)}
       else mark.push(stEl);
-      mark.forEach(function(el){el.classList.add("hl")});later(function(){mark.forEach(function(el){el.classList.remove("hl")})},1800)}
+      glow(mark)}
 
     // Обучение: рука касается первой карты, которую можно отправить в дом.
     var hand=null,handT=0;

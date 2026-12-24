@@ -21,6 +21,9 @@
     pl:{pairs_t:"Pary",pairs_tag:"Odkrywaj karty, szukaj par",pairs_found:"{0} z {1}",pairs_left:"Zostało ruchów: {0}",pairs_out:"Koniec ruchów",pairs_more:"+5 ruchów",pairs_swap:"Dwie karty zamieniły się miejscami!",pairs_trip:"Szukaj trójek",pairs_shadow:"Dopasuj przedmiot do jego cienia",pairs_fog:"Zapamiętaj — karty zakryją się za 2 sekundy",pairs_swap_rule:"Po 3 pomyłkach z rzędu dwie karty zamieniają się miejscami",pairs_tip:"Odkrywaj po dwie karty i szukaj takich samych"}
   };
   for(var L in TXT)if(STR[L])Object.assign(STR[L],TXT[L]);
+  // Правила из паузы. Языки без своего текста берут английский.
+  var HELP={"en": "Flip cards and remember where the pictures are. Find every matching set before you run out of moves. On later levels you match three cards at a time.", "ru": "Открывайте карточки и запоминайте, где что лежит. Найдите все одинаковые, пока не кончились ходы. На дальних уровнях собирают по три карточки.", "uz": "Kartalarni oching va rasmlar joyini eslab qoling. Yurishlar tugamasdan barcha bir xillarini toping. Keyingi darajalarda uchtadan karta yig‘iladi.", "es": "Voltea cartas y recuerda dónde está cada dibujo. Encuentra todas las iguales antes de quedarte sin jugadas. Más adelante se juntan de tres en tres.", "pt": "Vire as cartas e lembre onde está cada figura. Ache todas as iguais antes que as jogadas acabem. Mais adiante, junte três cartas de cada vez.", "id": "Buka kartu dan ingat letak gambarnya. Temukan semua yang sama sebelum langkah habis. Di level lanjut, cocokkan tiga kartu sekaligus.", "tr": "Kartları aç ve resimlerin yerini aklında tut. Hamleler bitmeden tüm aynı kartları bul. İleri seviyelerde kartlar üçer üçer eşleşir.", "hi": "कार्ड पलटें और याद रखें कि कौन सी तस्वीर कहाँ है। चालें खत्म होने से पहले सभी एक जैसे कार्ड ढूँढें। आगे के लेवल में तीन-तीन कार्ड मिलाने होते हैं।", "fil": "Baligtarin ang mga card at tandaan kung nasaan ang mga larawan. Hanapin ang lahat ng magkakapareho bago maubos ang galaw. Sa mas mataas na level, tatlo-tatlo ang itutugma.", "vi": "Lật thẻ và nhớ vị trí từng hình. Tìm hết các thẻ giống nhau trước khi hết lượt. Ở các màn sau, ghép ba thẻ một lần."};
+  for(var H in STR)if(!STR[H].pairs_help)STR[H].pairs_help=HELP[H]||HELP.en;
 
   var ICON='<svg viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="16" fill="#be185d" stroke="#fff" stroke-width="3"/><g transform="rotate(-10 22 32)"><rect x="10" y="14" width="24" height="34" rx="6" fill="#fff"/><circle cx="22" cy="31" r="7" fill="#f59e0b"/></g><g transform="rotate(10 42 32)"><rect x="30" y="14" width="24" height="34" rx="6" fill="#fff"/><circle cx="42" cy="31" r="7" fill="#f59e0b"/></g></svg>';
 
@@ -80,7 +83,7 @@
       api.status(T("pairs_found","<b>"+found+"</b>",d.groups)+(d.limit?' · <span class="'+(left<=3?"jcp-low":"")+'">'+T("pairs_left","<b>"+left+"</b>")+'</span>':""))}
     function save(){api.save({o:order,g:gone,m:moves,x:misses,e:extra})}
     function stars(){return misses<=Math.floor(d.groups/2)?3:misses<=d.groups?2:1}
-    function finish(){done=true;api.sfx("win");api.buzz([20,30,40]);later(function(){root.classList.add("win")},250);later(function(){api.win(stars())},900)}
+    function finish(){done=true;api.sfx("win");api.buzz([20,30,40]);later(function(){root.classList.add("win")},250);api.arm(stars());later(function(){api.win(stars())},900)}
     function flash(cls,ps,ms){ps.forEach(function(p){el[p].classList.remove(cls);void el[p].offsetWidth;el[p].classList.add(cls)});later(function(){ps.forEach(function(p){el[p].classList.remove(cls)})},ms)}
     // Серия находок подряд: над карточкой всплывает «×2», «×3»…
     function streak(p){if(matchRun<2)return;var f=document.createElement("div");f.className="jcp-x";f.textContent="×"+matchRun;
@@ -139,7 +142,7 @@
     if(d.demo&&!d.preview)showHand();
     api.guided&&!d.demo&&later(function(){api.toast(window.jcTip?jcTip("pairs"):T("pairs_tag"),3000)},d.preview+500);
     // Подсказка: на секунду открывает одну ещё не найденную группу (начиная с уже открытой карточки, если она есть).
-    function hint(){if(done||busy)return;var g=sel.length?d.cards[order[sel[0]]].g:-1,ps=[];
+    function hint(){if(done||busy)return false;var g=sel.length?d.cards[order[sel[0]]].g:-1,ps=[];
       for(var p=0;p<n;p++){var c=d.cards[order[p]];if(gone[order[p]])continue;if(g<0)g=c.g;c.g===g&&ps.push(p)}
       busy=true;ps.forEach(function(p){el[p].classList.add("open","hinted")});later(function(){ps.forEach(function(p){el[p].classList.remove("hinted");open[p]||el[p].classList.remove("open")});busy=false},1200)}
     api.controls([api.hintBtn(),{label:IC.restart,onClick:api.restart}]);

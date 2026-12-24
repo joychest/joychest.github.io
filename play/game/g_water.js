@@ -85,7 +85,7 @@
     function render(){reveal();var hs=["",""];
       tb.forEach(function(t,i){var ls="";t.forEach(function(c,k){var hide=hidden[i+":"+k],top=k===t.length-1;
           ls+='<i class="'+(hide?"q":"")+(k===0?" b":"")+'" style="background:'+(hide?"#6A6FA8":COLORS[c])+';color:'+(hide?"#fff":"#0E1016")+'">'+(top&&!hide?"<u></u>":"")+(hide?"?":GLY[c])+"</i>"});
-        var cls="jwa-t"+(i===sel?" sel":"")+(t.length===CAP&&topRun(t)===CAP?" full":"")+(hintPair&&(hintPair[0]===i||hintPair[1]===i)?" hl":"");
+        var cls="jwa-t"+(i===sel?" sel":"")+(t.length===CAP&&topRun(t)===CAP?" full":"")+(hintPair&&hintPair[0]===i?" hl from":hintPair&&hintPair[1]===i?" hl to":"");
         hs[i<LY.per?0:1]+='<button class="'+cls+'" data-i="'+i+'" style="height:'+(LY.lh*CAP+14)+'px" aria-label="'+(i+1)+'">'+ls+'</button>'});
       var rows=root.querySelectorAll(".jwa-row");rows[0].innerHTML=hs[0];rows[1]&&(rows[1].innerHTML=hs[1]);
       api.status(T("water_moves","<b>"+moves+"</b>",Math.ceil(d.opt*1.2)))}
@@ -93,19 +93,24 @@
       if(sel<0){if(!tb[i].length)return;sel=i;api.sfx("tap");render();return}
       if(sel===i){sel=-1;render();return}
       if(!canPour(tb[sel],tb[i])){api.sfx("err");api.buzz(20);if(tb[i].length){sel=i}else sel=-1;render();return}
-      hist.push({T:tb.map(function(t){return t.slice()}),h:JSON.parse(JSON.stringify(hidden))});pour(tb,sel,i);moves++;sel=-1;
+      hist.push({T:tb.map(function(t){return t.slice()}),h:JSON.parse(JSON.stringify(hidden)),m:moves});pour(tb,sel,i);moves++;sel=-1;
       api.sfx("note",Math.min(6,moves%7));api.buzz(10);render();save();
       if(solved(tb))return win();
       if(!anyMove())stuck()}
     function anyMove(){for(var i=0;i<tb.length;i++)for(var j=0;j<tb.length;j++)if(i!==j&&canPour(tb[i],tb[j])&&!(!tb[j].length&&topRun(tb[i])===tb[i].length))return true;return false}
     function stuck(){done=true;later(function(){api.lose(T("water_stuck"),{undo:hist.length?function(){done=false;undo()}:null,
       revive:extra?null:function(){extra=true;done=false;tb.push([]);n=tb.length;LY=layout();bind();render();save()},reviveLabel:T("water_tube")})},350)}
-    function undo(){if(done||!hist.length)return;var h=hist.pop();tb=h.T;hidden=h.h;n=tb.length;sel=-1;api.sfx("tap");render();save()}
+    function undo(){if(done||!hist.length)return;var h=hist.pop();tb=h.T;hidden=h.h;moves=h.m;n=tb.length;sel=-1;api.sfx("tap");render();save()}
     function win(){done=true;root.classList.add("win");api.sfx("win");
       window.jcEv&&jcEv("water_end",{level:api.level,moves:moves,opt:d.opt,seconds:Math.round((Date.now()-startAt)/1000)});
-      later(function(){api.win(moves<=Math.ceil(d.opt*1.2)?3:moves<=Math.ceil(d.opt*1.6)?2:1)},700)}
-    function hint(){if(done)return;var known=tb.map(function(t,i){return t.map(function(c,k){return hidden[i+":"+k]?c:c})});var p=solve(known,40000);
-      if(!p||!p.length){api.toast(T("water_stuck"),1500);return}hintPair=p[0];sel=-1;render();later(function(){hintPair=null;render()},2000)}
+      api.arm(moves<=Math.ceil(d.opt*1.2)?3:moves<=Math.ceil(d.opt*1.6)?2:1);later(function(){api.win(moves<=Math.ceil(d.opt*1.2)?3:moves<=Math.ceil(d.opt*1.6)?2:1)},700)}
+    // Найденное решение помним для каждого его шага: раньше каждая подсказка искала заново и могла
+    // водить по кругу («налей туда — налей обратно»). Нет решения — монеты не берём (false).
+    var plan={};function raw(){return tb.map(function(t){return t.join("")}).join("|")}
+    function hint(){if(done)return false;var mv=plan[raw()];
+      if(!mv){var p=solve(tb,60000);if(!p||!p.length){api.toast(T("nosolve"),2200);return false}
+        plan={};var q=tb.map(function(t){return t.slice()});p.forEach(function(m){plan[q.map(function(t){return t.join("")}).join("|")]=m;pour(q,m[0],m[1])});mv=p[0]}
+      hintPair=mv;sel=-1;render();later(function(){hintPair=null;render()},2000)}
     function bind(){root.addEventListener("click",function(e){var b=e.target.closest(".jwa-t");b&&tap(+b.dataset.i)})}bind();
     var hand=null,handT=0;function hideHand(){if(hand){clearInterval(handT);hand.remove();hand=null}}
     if(d.demo&&moves===0){later(function(){var rw=root.querySelector(".jwa-row"),a=rw.children[0],b=rw.children[2];if(!a||!b)return;hand=document.createElement("div");hand.className="jwa-hand";hand.innerHTML='<svg viewBox="0 0 40 48" width="1em" height="1.2em" aria-hidden="true"><path d="M14 4a4 4 0 0 1 8 0v16l2-1a4 4 0 0 1 4 1l1 1a4 4 0 0 1 5 2v10c0 8-6 13-13 13h-2c-5 0-8-3-10-7l-6-10a3.5 3.5 0 0 1 6-3l5 6V4Z" fill="#fff" stroke="#262A6B" stroke-width="2.6" stroke-linejoin="round"/></svg>';root.appendChild(hand);
@@ -113,6 +118,8 @@
       function at(p){hand.style.left=(p.left-rr.left+p.width*0.3)+"px";hand.style.top=(p.top-rr.top+p.height*0.15)+"px"}at(pa);handT=setInterval(function(){ph^=1;at(ph?pb:pa)},800)},120)}
     api.controls([{label:IC.undo,onClick:undo},api.hintBtn(),{label:IC.restart,onClick:api.restart}]);
     render();
+    // Открыли сохранённое поле, где решать больше нечего: победа или тупик.
+    if(moves>0){if(solved(tb))win();else if(!anyMove())stuck()}
     api.guided&&!d.demo&&later(function(){api.toast(window.jcTip?jcTip("water"):T("water_tip"),3200)},500);
     return {fitEl:root,hint:hint,canHint:function(){return !done},destroy:function(){dead=true;timers.forEach(clearTimeout);hideHand()}};
   }
@@ -130,6 +137,7 @@
 ".jwa-t i.q{background-image:repeating-linear-gradient(45deg,#ffffff14 0 6px,transparent 6px 12px)}",
 ".jwa-t.sel{transform:translateY(-30px) rotate(-6deg);box-shadow:0 0 0 4px #FFC533}",
 ".jwa-t.hl{box-shadow:0 0 0 4px #FFC533;animation:jwaHl .7s ease-in-out infinite alternate}@keyframes jwaHl{to{transform:translateY(-8px)}}",
+".jwa-t.hl.from{animation:none;transform:translateY(-22px) rotate(-5deg)}.jwa-t.hl.to::before{background:#FFC533}",
 ".jwa-t.full{border-color:#B9F27C}.jwa-t.full::before{background:#B9F27C}",
 ".jwa-shelf{width:calc(100% - 4px);height:26px;margin:-10px 0 18px;border-radius:10px;background:#C99A5B;box-shadow:0 14px 0 #8A5A2B,0 30px 22px #0e101659}",
 ".jwa.win .jwa-t{animation:jwaWin .6s ease-out}@keyframes jwaWin{50%{transform:translateY(-16px)}}",

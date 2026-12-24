@@ -82,16 +82,16 @@
     function put(v){if(done||sel<0||d.give[sel])return;hideHand();api.play();
       if(noteMode&&!g[sel]){push();var ns=notes[sel]=notes[sel]||[],a=ns.indexOf(v);a>=0?ns.splice(a,1):ns.push(v);api.sfx("tap");render();save();return}
       if(g[sel]===v)return;push();g[sel]=v;delete notes[sel];
-      if(v!==d.sol[sel]){mist++;api.sfx("err");api.buzz(30);cells[sel].classList.add("shake");window.jcEv&&jcEv("sudoku_mistake",{level:api.level,mistakes:mist})}
+      if(v!==d.sol[sel]){mist++;api.mistake();api.sfx("err");api.buzz(30);cells[sel].classList.add("shake");window.jcEv&&jcEv("sudoku_mistake",{level:api.level,mistakes:mist})}
       else{clearNotes(sel,v);api.sfx("note",v);api.buzz(8)}
       render();save();check()}
     function erase(){if(done||sel<0||d.give[sel])return;if(!g[sel]&&!notes[sel])return;push();g[sel]=0;delete notes[sel];api.sfx("tap");render();save()}
     function undo(){if(done||!hist.length)return;var h=hist.pop();g=h.g;notes=h.n;api.sfx("tap");render();save()}
     function check(){for(var k=0;k<36;k++)if(g[k]!==d.sol[k])return;done=true;root.classList.add("win");api.sfx("win");
       window.jcEv&&jcEv("sudoku_end",{level:api.level,mistakes:mist,hints:hintsUsed,seconds:Math.round((Date.now()-startAt)/1000)});
-      later(function(){api.win(mist===0?3:mist<=2?2:1)},700)}
+      api.arm(mist===0?3:mist<=2?2:1);later(function(){api.win(mist===0?3:mist<=2?2:1)},700)}
     // Подсказка: клетка, где осталась одна цифра (или первая пустая), сразу заполняется верно.
-    function hint(){if(done)return;var best=-1,bc=9;
+    function hint(){if(done)return false;var best=-1,bc=9;
       for(var k=0;k<36;k++){if(g[k]===d.sol[k])continue;var n=0;for(var v=1;v<=6;v++){var t=g.slice();t[k]=0;if(ok(t,k,v))n++}if(n<bc){bc=n;best=k}}
       if(best<0)return;hintsUsed++;sel=best;push();g[best]=d.sol[best];delete notes[best];clearNotes(best,g[best]);render();save();
       cells[best].classList.add("hl");later(function(){cells[best]&&cells[best].classList.remove("hl")},1500);check()}

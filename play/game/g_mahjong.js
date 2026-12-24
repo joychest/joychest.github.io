@@ -127,6 +127,16 @@
     function freeList(){var a=[];for(var i=0;i<TS.length;i++)if(alive[i]&&isFree(TS,alive,i))a.push(i);return a}
     function openPairs(){var fr=freeList(),n=0,seen={};fr.forEach(function(i){seen[f[i]]=(seen[f[i]]||0)+1});for(var k in seen)n+=Math.floor(seen[k]/2);return n}
     function findPair(){var fr=freeList();for(var a=0;a<fr.length;a++)for(var b=a+1;b<fr.length;b++)if(f[fr[a]]===f[fr[b]])return [fr[a],fr[b]];return null}
+    // Пара для подсказки: доигрываем партию наугад и берём первый ход той, что разобрала поле целиком, —
+    // подсказка не заводит в тупик, если его можно обойти. Не нашли за 120 мс — самая далёкая из попыток.
+    function goodPair(){var t0=Date.now(),best=null,bl=1e9;
+      for(var n=0;n<400&&Date.now()-t0<120;n++){var al=alive.slice(),first=null,rest=left();
+        while(rest>0){var by={},ps=[];for(var i=0;i<TS.length;i++)if(al[i]&&isFree(TS,al,i))(by[f[i]]=by[f[i]]||[]).push(i);
+          for(var k in by)for(var a=0;a<by[k].length;a++)for(var b=a+1;b<by[k].length;b++)ps.push([by[k][a],by[k][b],by[k].length===4?3:TS[by[k][a]].z+TS[by[k][b]].z]);
+          if(!ps.length)break;var p=ps[Math.floor(rr()*ps.length)],q=ps[Math.floor(rr()*ps.length)];if(q[2]>p[2])p=q;
+          first=first||[p[0],p[1]];al[p[0]]=al[p[1]]=0;rest--}
+        if(first&&rest<bl){bl=rest;best=first;if(!rest)break}}
+      return best||findPair()}
     function left(){var n=0;for(var i=0;i<TS.length;i++)if(alive[i])n++;return n/2}
     function render(){var fr={};freeList().forEach(function(i){fr[i]=1});
       for(var i=0;i<TS.length;i++){var c="jmj-t";if(!alive[i])c+=" gone";else{if(!fr[i])c+=" lock";if(i===sel)c+=" sel"}if(els[i].classList.contains("hl")&&alive[i])c+=" hl";els[i].className=c}
@@ -142,7 +152,7 @@
       sel=i;api.sfx("tap");render()}
     function check(){if(!left()){done=true;root.classList.add("win");api.sfx("win");
         window.jcEv&&jcEv("mahjong_end",{level:api.level,shuffles:shUsed,hints:hints});
-        later(function(){api.win(shUsed===0?3:shUsed===1?2:1)},650);return}
+        api.arm(shUsed===0?3:shUsed===1?2:1);later(function(){api.win(shUsed===0?3:shUsed===1?2:1)},650);return}
       if(!findPair())later(stuck,450)}
     function shuffle(manual){
       var pairs=[],cnt={};for(var i=0;i<TS.length;i++)if(alive[i])cnt[f[i]]=(cnt[f[i]]||0)+1;
@@ -151,12 +161,13 @@
       for(var j=0;j<TS.length;j++)if(alive[j]){f[j]=nf[j];draw(j)}
       sel=-1;clearHl();hist=[];root.classList.remove("mix");void root.offsetWidth;root.classList.add("mix");api.sfx("move");render();save();return true}
     function stuck(){if(done||findPair())return;
-      if(shLeft>0){shLeft--;shUsed++;api.toast(T("mj_auto"),1600);shuffle(false);return}
-      api.lose(T("mj_stuck"),{undo:hist.length?function(){undo();}:null,revive:function(){shuffle(false)},reviveLabel:"🔀 "+T("mj_shuffle")})}
+      if(shLeft>0&&shuffle(false)){shLeft--;shUsed++;api.toast(T("mj_auto"),1600);render();save();return}
+      // Перемешать нельзя, когда остались кости одна на другой: тогда только отмена или заново.
+      api.lose(T("mj_stuck"),{undo:hist.length?function(){undo();undo();undo()}:null,revive:pairOrder(TS,alive,rr)?function(){shuffle(false)}:null,reviveLabel:"🔀 "+T("mj_shuffle")})}
     function undo(){if(done||!hist.length)return;var p=hist.pop();alive[p[0]]=alive[p[1]]=1;sel=-1;clearHl();api.sfx("tap");render();save()}
-    function doShuffle(){if(done)return;if(shLeft<=0){api.sfx("bad");return}shLeft--;shUsed++;shuffle(true)}
+    function doShuffle(){if(done)return;if(shLeft<=0||!shuffle(true)){api.sfx("bad");return}shLeft--;shUsed++;render();save()}
     // Подсказка: подсвечивает две свободные одинаковые кости.
-    function hint(){if(done)return;var p=findPair();if(!p)return stuck();hints++;clearHl();els[p[0]].classList.add("hl");els[p[1]].classList.add("hl");sel=-1;render();
+    function hint(){if(done)return false;var p=goodPair();if(!p){stuck();return false}hints++;clearHl();els[p[0]].classList.add("hl");els[p[1]].classList.add("hl");sel=-1;render();
       later(function(){clearHl();render()},2600)}
     board.addEventListener("click",function(e){var b=e.target.closest(".jmj-t");if(!b)return;tap(+b.dataset.i)});
     // Обучение: рука показывает первую кость пары, затем вторую.

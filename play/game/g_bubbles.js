@@ -40,9 +40,19 @@
   function mulberry(seed){var a=seed>>>0;return function(){a=(a+0x6d2b79f5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 
   // ───────── Генератор ─────────
+  // Подобранные поля уровней 2–200: «номер поля:шаров». Каждое проиграл бот с рукой живого игрока
+  // (tools/games/balance/bubbles.c): поле проходимо, а шаров хватает с небольшим запасом.
+  var BAL="0:14,0:12,5:15,4:23,0:20,5:20,0:15,0:26,2:27,0:26,1:43,3:20,8:26,0:24,1:23,3:22,0:18,0:16,0:31,0:23,1:17,6:22,0:18,4:21,3:29,2:24,0:19,3:30,3:35,7:26,0:31,14:26,0:30,0:22,0:24,6:21,17:31,2:27,3:23,4:33,10:31,4:30,0:26,1:27,12:30,15:28,3:26,1:28,15:35,1:29,3:28,15:25,3:20,3:32,11:29,0:18,13:25,4:21,12:25,7:28,1:24,0:33,4:32,2:17,2:31,2:32,1:26,2:25,2:23,0:21,1:26,0:26,0:26,13:33,3:45,1:32,1:27,7:20,3:33,1:29,1:45,0:28,4:38,0:32,3:24,2:24,2:26,3:30,0:32,1:26,1:19,4:27,0:30,2:21,4:29,0:25,1:31,0:27,1:30,2:36,6:33,0:26,2:31,2:30,10:33,15:23,10:29,1:23,1:32,4:27,0:24,18:22,0:27,3:29,2:21,4:29,6:21,0:32,0:29,1:24,7:25,1:25,2:29,3:26,4:30,3:29,7:20,2:24,4:24,1:36,1:24,5:23,0:25,5:29,8:27,16:23,6:28,0:28,0:23,5:29,0:23,5:31,5:20,4:19,3:31,0:29,4:29,8:25,8:28,3:29,1:34,11:26,9:33,6:25,1:38,4:27,1:25,2:32,1:22,2:32,7:29,5:24,3:26,6:32,0:21,6:28,5:32,2:26,0:36,9:21,0:30,3:25,8:28,1:32,9:22,1:31,1:26,0:45,2:34,2:24,3:33,0:23,6:22,2:27,1:25,1:26,2:25,4:34,0:25,5:36,4:26,7:29,10:22,11:28,1:30,1:19,3:32,3:21,3:31".split(",").map(function(x){return x.split(":").map(Number)});
+  // Задачи дня, режимы и уровни дальше 200 берут поле из той же таблицы (через раз — зеркально).
   function gen(l,seed){
-    var s0=(seed!=null?seed:l*2246822519+101)>>>0,r=mulberry(s0),Lv=seed!=null&&!window.jcMode?Math.max(l,10):l;
-    var hard=typeof isHard==="function"&&isHard(l)&&seed==null&&l>4;
+    var lv=l,flip=false;
+    if(seed!=null){var a=l<=25?9:26,m=l<=25?17:175,q=(seed>>>0)%(m*2);lv=a+q%m;flip=q>=m}
+    else if(l>200){lv=26+(l-26)%168;flip=Math.floor((l-26)/168)%2===1}
+    var d=board(lv);if(flip)d.g.forEach(function(row){row.reverse()});
+    d.demo=l===1&&seed==null;return d}
+  function board(l){
+    var bal=BAL[l-2],s0=(l*2246822519+101+(bal?bal[0]*7919:0))>>>0,r=mulberry(s0),Lv=l;
+    var hard=typeof isHard==="function"&&isHard(l)&&l>4;
     var nc=Lv<=2?3:Lv<=8?4:Lv<=25?5:6,rows=Lv===1?3:Lv<=3?4:Lv<=6?5:Lv<=12?6:Lv<=25?7:8;if(hard)rows++;
     var g=[];for(var y=0;y<rows;y++){g.push([]);for(var x=0;x<rowLen(y);x++){var c;
       // Цвета кучками: чаще повторяем соседа слева или сверху — так появляются цепочки и обвалы.
@@ -51,8 +61,8 @@
       g[y].push(c)}}
     if(Lv===1){g=[[0,0,0,1,1,1,2,2,2],[0,0,1,1,1,2,2,2],[0,0,0,1,1,1,2,2,2]]}
     var n=0;g.forEach(function(row){n+=row.length});
-    var shots=Math.ceil(n*(Lv<=3?0.5:Lv<=10?0.38:0.32))+(Lv<=2?6:4);if(hard)shots-=3;
-    return {g:g,nc:nc,shots:shots,seed:s0,demo:l===1&&seed==null}}
+    var shots=Math.ceil(n*(Lv<=3?0.5:Lv<=10?0.38:0.32))+(Lv<=2?6:4);if(hard)shots-=3;if(bal)shots=bal[1];
+    return {g:g,nc:nc,shots:shots,seed:s0}}
 
   // ───────── Игра ─────────
   function create(st,api,d){
@@ -129,20 +139,20 @@
     function settle(){busy=false;hud();save();
       if(!count()){done=true;root.classList.add("win");api.sfx("win");
         window.jcEv&&jcEv("bubbles_end",{level:api.level,shots_left:shots,popped:popped});
-        var part=shots/d.shots;later(function(){api.win(part>=0.3?3:part>=0.12?2:1)},700);return}
+        var part=shots/d.shots;api.arm(part>=0.3?3:part>=0.12?2:1);later(function(){api.win(part>=0.3?3:part>=0.12?2:1)},700);return}
       if(lowest()>=ROWS){later(function(){api.lose(T("bb_low"),{revive:clearBottom,reviveLabel:"🫧 "+T("bb_clear")})},400);return}
       if(shots<=0){later(function(){api.lose(T("bb_out"),{revive:function(){shots+=5;hud();save()},reviveLabel:T("bb_more")})},400)}}
     function clearBottom(){var lo=lowest();for(var y=Math.max(0,lo-2);y<=lo;y++)for(var x=0;x<grid[y].length;x++)if(grid[y][x]>=0){fx.push({k:"pop",x:cx(y,x),y:cy(y),c:grid[y][x],t:0});grid[y][x]=-1}
       floating().forEach(function(q){grid[q[0]][q[1]]=-1});shots=Math.max(shots,5);hud();save();loop()}
     function swap(){if(busy||done)return;var t=cur;cur=nxt;nxt=t;swapped++;api.sfx("tap");hud();render()}
     // Подсказка: перебирает направления и показывает выстрел, после которого упадёт больше всего шариков.
-    function hint(){if(busy||done)return;var best=null,bv=-1;
+    function hint(){if(busy||done)return false;var best=null,bv=-1;
       for(var i=0;i<=120;i++){var a=0.17+(Math.PI-0.34)*i/120,p=trace(a),cell=landCell(p);if(!cell)continue;
         grid[cell[0]][cell[1]]=cur;var cl=cluster(cell[0],cell[1],true),v=0;
         if(cl.length>=3){cl.forEach(function(q){grid[q[0]][q[1]]=-1});v=cl.length+floating().length*1.5;cl.forEach(function(q){grid[q[0]][q[1]]=cur})}
         else v=nbrs(cell[0],cell[1]).filter(function(q){return grid[q[0]][q[1]]===cur}).length*0.3;
         grid[cell[0]][cell[1]]=-1;if(v>bv+0.01){bv=v;best=a}}
-      if(best==null)return;hintAim=best;render();later(function(){hintAim=null;render()},2600)}
+      if(best==null)return false;hintAim=best;render();later(function(){hintAim=null;render()},2600)}
 
     // ───── Рисование ─────
     function dots(ang,col){var p=trace(ang,900);p.pts.forEach(function(q,i){if(i%2)return;ctx.globalAlpha=Math.max(0.15,1-i*0.025);ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],3.4,0,7);ctx.fill()});ctx.globalAlpha=1;

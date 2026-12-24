@@ -92,7 +92,7 @@
     function grid2(){return rows.map(function(w){return score(w,ans).map(function(x){return x===2?"🟩":x===1?"🟨":"⬜"}).join("")}).join("\n")}
     function share(){if(typeof shareText!=="function")return;shareText(T("word_t")+" "+rows.length+"/"+maxTry+"\n"+grid2())}
     function win(){done=true;root.classList.add("win");api.sfx("win");end("win");var n=rows.length;
-      later(function(){api.win(n<=3?3:n===4?2:1)},900)}
+      api.arm(n<=3?3:n===4?2:1);later(function(){api.win(n<=3?3:n===4?2:1)},900)}
     function lose(){done=true;end("lose");later(function(){api.lose(T("word_was",ans.toUpperCase()),{revive:extra?null:function(){extra=true;done=false;maxTry++;render();save()},reviveLabel:T("word_more")})},700)}
     function end(kind){window.jcEv&&jcEv("word_end",{level:api.level,lang:lang,result:kind,tries:rows.length,seconds:Math.round((Date.now()-startAt)/1000)});
       if(d.daily){var b=api.button("share");b&&(b.disabled=false)}}

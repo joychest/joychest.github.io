@@ -45,6 +45,9 @@
   // ───────── Генератор ─────────
   var N=7;
   function mulberry(seed){var a=seed>>>0;return function(){a=(a+0x6d2b79f5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+  // Ходы на уровни 4–200 подобраны ботом (tools/games/balance/match3.js): раньше их число падало с уровнем,
+  // а нужное для цели — нет, и после 20-го уровень часто не проходился. Дальше 200-го и в задаче дня — не меньше 25.
+  var MV="24,24,23,23,26,23,26,26,31,25,25,22,25,25,21,24,21,24,24,21,23,29,31,23,24,20,21,22,31,27,22,29,21,26,22,21,28,24,25,21,21,20,24,23,21,26,29,27,25,19,21,22,20,20,29,25,19,27,23,25,28,31,19,25,23,31,17,26,33,24,28,21,24,18,21,27,21,29,22,19,21,17,22,23,21,25,27,21,26,22,26,25,24,27,21,20,20,25,20,26,33,17,27,25,23,33,21,32,22,22,17,22,24,24,27,20,16,18,28,22,17,20,24,28,26,20,26,27,32,31,26,21,23,22,25,25,19,19,19,23,29,18,29,21,22,25,27,24,21,20,24,19,36,22,23,22,23,24,29,23,26,21,25,24,18,27,21,17,16,27,28,27,31,23,31,18,15,27,30,26,22,36,25,27,18,23,27,26,27,29,26,14,18,19,21,25,27".split(",");
   function gen(l,seed){
     var s0=(seed!=null?seed:l*15485863+977)>>>0,r=mulberry(s0),L=seed!=null&&!window.jcMode?Math.max(l,10):l;
     var hard=typeof isHard==="function"&&isHard(l)&&seed==null&&l>4;
@@ -56,7 +59,8 @@
     else{var ng=L<6?2:L<15?(r()<0.5?2:3):3,base=8+Math.min(8,Math.floor(L/4));
       for(var g=0;g<ng;g++)goals.push({c:pick[g],n:base+Math.floor(r()*4)});
       if(L>=5&&r()<0.6){ice=iceSet(r,Math.min(14,4+Math.floor(L/4)),r()<0.5);if(goals.length>2)goals.pop()}
-      moves=Math.max(14,24-Math.floor(L/6))+(ice.length?3:0);if(hard)moves-=3}
+      moves=Math.max(14,24-Math.floor(L/6))+(ice.length?3:0);if(hard)moves-=3;
+      if(seed==null&&MV[l-4])moves=+MV[l-4];else if(nc===6)moves=Math.max(moves,25)}
     return {nc:nc,goals:goals,ice:ice,moves:moves,seed:s0,demo:l===1&&seed==null}}
   function iceSet(r,n,sym){var s={};var out=[];var tries=0;while(out.length<n&&tries++<200){var x=Math.floor(r()*N),y=N-1-Math.floor(r()*3);if(r()<0.3)y=Math.floor(r()*N);
       var k=y*N+x;if(!s[k]){s[k]=1;out.push(k)}if(sym&&out.length<n){var k2=y*N+(N-1-x);if(!s[k2]){s[k2]=1;out.push(k2)}}}return out}
@@ -165,7 +169,7 @@
     function settle(){busy=false;hud();
       if(goalsDone()){done=true;root.classList.add("win");api.sfx("win");
         window.jcEv&&jcEv("match3_end",{level:api.level,moves_left:moves,hints:hints});
-        var part=moves/d.moves;later(function(){api.win(part>=0.35?3:part>=0.15?2:1)},600);save();return}
+        var part=moves/d.moves;api.arm(part>=0.35?3:part>=0.15?2:1);later(function(){api.win(part>=0.35?3:part>=0.15?2:1)},600);save();return}
       if(moves<=0){save();later(function(){api.lose(T("m3_out"),{revive:function(){moves+=5;hud();save()},reviveLabel:T("m3_more")})},300);return}
       if(!anyMove(g,ice)){api.toast(T("m3_mix"),1500);later(reshuffle,500)}
       save();runQueued()}
@@ -181,7 +185,23 @@
       rngAt(h.n);
       for(var id in iceEls){iceEls[id].remove()}iceEls={};drawAll();api.sfx("tap");save()}
     // Подсказка: подсвечивает два камня, которые можно поменять.
-    function hint(){if(busy||done)return;var m=anyMove(g,ice);if(!m)return;hints++;m.forEach(function(k){var el=els[g[k].id];el&&el.classList.add("hl")});
+    // Лучший ход: проигрываем каждый обмен (без новых камней) и считаем, сколько он даёт к цели.
+    function worth(a,b){var q=g.map(function(x){return x?{c:x.c,s:x.s}:null}),t=q[a],v=0,need={},ic={},sp=q[a].s&&q[b].s;q[a]=q[b];q[b]=t;for(var k in ice)ic[k]=1;
+      goals.forEach(function(x){need[x.c]=x.n-x.got});
+      for(var step=0;step<6;step++){var rs=runs(q),set={};if(!step&&sp){set[a]=1;set[b]=1}else if(!rs.length)break;
+        rs.forEach(function(run){run.cells.forEach(function(c){set[c]=1});if(run.cells.length>=4)v+=run.cells.length>=5?5:3});
+        var qu=Object.keys(set).map(Number),seen={};
+        while(qu.length){var k1=qu.shift(),o=q[k1];if(!o||!o.s||seen[k1])continue;seen[k1]=1;var x=k1%N,y=(k1/N)|0,add=[];
+          for(var i=0;i<N;i++){if(o.s==="h")add.push(y*N+i);if(o.s==="v")add.push(i*N+x)}
+          if(o.s==="b")for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){var xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<N&&yy<N)add.push(yy*N+xx)}
+          add.forEach(function(z){if(!set[z]){set[z]=1;qu.push(z)}})}
+        for(var s in set){s=+s;var c=q[s];if(c){v+=0.1;if(need[c.c]>0){need[c.c]--;v+=1}q[s]=null}
+          [s,s%N?s-1:s,s%N<N-1?s+1:s,s-N,s+N].forEach(function(z){if(ic[z]){delete ic[z];v+=1.5}})}
+        for(var cx=0;cx<N;cx++){var w=N-1;for(var cy=N-1;cy>=0;cy--){var kk=cy*N+cx;if(q[kk]){if(w!==cy){q[w*N+cx]=q[kk];q[kk]=null}w--}}}}
+      return v}
+    function bestMove(){var best=null,bv=-1;for(var k=0;k<N*N;k++)[k%N<N-1?k+1:-1,k+N<N*N?k+N:-1].forEach(function(j){
+        if(j<0||!g[k]||!g[j]||ice[k]||ice[j]||!((g[k].s&&g[j].s)||swapOk(g,k,j)))return;var v=worth(k,j);if(v>bv){bv=v;best=[k,j]}});return best}
+    function hint(){if(busy||done)return false;var m=bestMove();if(!m)return false;hints++;m.forEach(function(k){var el=els[g[k].id];el&&el.classList.add("hl")});
       later(function(){board.querySelectorAll(".jm3-g.hl").forEach(function(e){e.classList.remove("hl")})},2400)}
 
     // Управление: свайп по камню или два касания соседних камней.
@@ -205,7 +225,7 @@
       var a0=m0[0],b0=m0[1];hand.style.left=((a0%N)*cs+cs*0.4)+"px";hand.style.top=(((a0/N)|0)*cs+cs*0.5)+"px";hand.style.setProperty("--tx",((b0%N)-(a0%N))*cs+"px");hand.style.setProperty("--ty",(((b0/N)|0)-((a0/N)|0))*cs+"px");board.appendChild(hand);
       m0.forEach(function(k){els[g[k].id].classList.add("hl")})}}
     api.controls([{label:IC.undo,id:"undo",onClick:undo},api.hintBtn()]);
-    root.__m3={swap:trySwap,move:function(){return anyMove(g,ice)},busy:function(){return busy}};// для автотестов
+    root.__m3={swap:trySwap,best:bestMove,move:function(){return anyMove(g,ice)},busy:function(){return busy}};// для автотестов
     hud();if(!anyMove(g,ice))later(reshuffle,300);
     api.guided&&!d.demo&&later(function(){api.toast(window.jcTip?jcTip("match3"):T("match3_tip"),3200)},500);
     return {fitEl:root,hint:hint,canHint:function(){return !done&&!busy},destroy:function(){dead=true;timers.forEach(clearTimeout);hideHand()}};

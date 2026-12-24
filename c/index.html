@@ -3,6 +3,10 @@
 <title>Joychest — can you beat my time?</title>
 <meta property="og:title" content="Joychest — can you beat my time?">
 <meta property="og:description" content="Same daily puzzle, 5 minutes. Free, offline.">
+<meta property="og:image" content="https://joychest.github.io/og.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#FFC533;color:#0E1016;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}
 main{padding:28px;max-width:440px}
@@ -40,7 +44,7 @@ small{display:block;margin-top:18px;opacity:.7}
   var d=q.get("d")||"",g=G[q.get("g")],t=+q.get("t")||0,s=Math.min(3,+q.get("s")||0),r=(q.get("r")||"").replace(/[^a-z0-9]/gi,"").slice(0,16);
   var lv=+q.get("l")||0;
   if(r){var gf=document.createElement("p");gf.style.fontWeight="800";gf.textContent=GIFT;var pp=document.getElementById("p");pp.parentNode.insertBefore(gf,pp.nextSibling)}
-  if(lv>0&&lv<10000){document.getElementById("num").textContent="Joychest"+(g?" · "+g[i]:"")+" · "+LV+" "+lv;document.getElementById("p").textContent=["The same level is waiting for you. 19 smart puzzle games — free and offline.","Тебя ждёт тот же уровень. 19 умных головоломок — бесплатно и без интернета.","Seni xuddi shu daraja kutmoqda. 19 ta aqlli boshqotirma — bepul va internetsiz."][i]}
+  if(lv>0&&lv<10000){document.getElementById("num").textContent="Joychest"+(g?" · "+g[i]:"")+" · "+LV+" "+lv;document.getElementById("p").textContent=["The same level is waiting for you. 20 smart puzzle games — free and offline.","Тебя ждёт тот же уровень. 20 умных головоломок — бесплатно и без интернета.","Seni xuddi shu daraja kutmoqda. 20 ta aqlli boshqotirma — bepul va internetsiz."][i]}
   else if(/^\d{8}$/.test(d)){var n=Math.round((Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6))-Date.UTC(2026,11,1))/864e5)+1;if(n>0)document.getElementById("num").textContent="Joychest #"+n+(g?" · "+g[i]:"")}
   if(t>0)document.getElementById("res").textContent="⏱ "+Math.floor(t/60)+":"+("0"+t%60).slice(-2)+(s?" "+"⭐".repeat(s):"");
   var ref=encodeURIComponent("utm_source=challenge&utm_medium=link&utm_campaign="+(r||"none"));
