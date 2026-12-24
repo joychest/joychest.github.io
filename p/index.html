@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Joychest — a puzzle card for you</title>
+<meta property="og:title" content="A puzzle card for you 💌">
+<meta property="og:description" content="Solve the picture to open the message. Right in your browser, no install.">
+<meta property="og:image" content="https://joychest.github.io/og-card.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="500">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,sans-serif;background:#FFC533;color:#0E1016;display:flex;justify-content:center;padding:18px 14px calc(24px + env(safe-area-inset-bottom))}
+main{width:100%;max-width:440px;text-align:center}
+.brand{display:inline-block;background:#0E1016;color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;text-decoration:none}
+h1{font-size:28px;line-height:1.15;margin:14px 0 6px;overflow-wrap:anywhere}
+p{font-size:16px;line-height:1.4;margin:0 0 14px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;justify-content:safe center}
+.tabs button{flex:none;width:46px;height:46px;border:0;border-radius:14px;background:#fff;font-size:22px;cursor:pointer}
+.tabs button.w{width:auto;padding:0 14px;font-size:15px;font-weight:800;color:#0E1016}
+.board{display:inline-grid;background:#fff;border-radius:20px;padding:12px;box-shadow:0 14px 30px #0003;user-select:none;-webkit-user-select:none;touch-action:none}
+.board .n{display:flex;gap:4px;font-weight:800;font-size:13px;line-height:1;color:#5b6072}
+.board .n.c{flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:6px}
+.board .n.r{justify-content:flex-end;align-items:center;padding-right:7px}
+.board .n.ok{opacity:.3}
+.board i{display:block;position:relative;margin:1px;border-radius:5px;background:#EEF0F7;pointer-events:none;font-style:normal}
+.board i.v{box-shadow:2px 0 0 0 #b9bfd2}.board i.h{box-shadow:0 2px 0 0 #b9bfd2}.board i.v.h{box-shadow:2px 0 0 0 #b9bfd2,0 2px 0 0 #b9bfd2}
+.board i.on{background:var(--c,#2457E6)}
+.board i.giv.on{opacity:.75}
+.board i.x::after{content:"✕";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a2a8ba;font-weight:800;font-size:calc(var(--s)*.5)}
+.board i.bad{background:#ffd3cf}
+.board i.new{animation:pop .18s ease}
+.board.done i.on{animation:fin .5s ease backwards;animation-delay:calc(var(--k)*12ms)}
+@keyframes pop{0%{transform:scale(.6)}}
+@keyframes fin{0%{transform:scale(1)}40%{transform:scale(1.25) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.board i{animation:none!important}}
+label{display:block;text-align:left;font-weight:800;font-size:14px;margin:14px 2px 5px}
+textarea,input{width:100%;border:0;border-radius:16px;padding:13px 14px;font-family:inherit;font-weight:600;font-size:16px;line-height:1.35;background:#fff;color:#0E1016;resize:none}
+textarea:focus,input:focus,button:focus-visible,a:focus-visible{outline:3px solid #2457E6;outline-offset:2px}
+.sw{display:flex;gap:10px;justify-content:center;margin-top:12px}
+.sw button{width:34px;height:34px;border-radius:50%;border:3px solid #fff;cursor:pointer;padding:0}
+.sw button.on{border-color:#0E1016}
+.btn{display:block;width:100%;border:0;background:#0E1016;color:#fff;text-decoration:none;font-family:inherit;font-weight:800;font-size:18px;line-height:1.2;padding:16px;border-radius:18px;margin:12px 0 0;cursor:pointer}
+.btn.alt{background:#fff;color:#0E1016}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}.row .btn{font-size:16px;padding:13px}
+.err{min-height:20px;font-size:14px;font-weight:700;margin:10px 0 0;color:#8f1d13}
+.msg{background:#fff;border-radius:20px;padding:20px 18px;margin:16px 0 4px;font-size:21px;line-height:1.35;font-weight:700;overflow-wrap:anywhere;white-space:pre-wrap}
+.msg small{display:block;margin-top:10px;font-size:15px;color:#5b6072}
+.foot{font-size:13px;opacity:.75;margin-top:16px}
+[hidden]{display:none!important}
+</style></head>
+<body><main>
+<a class="brand" href="/">Joychest</a>
+<h1 id="h"></h1><p id="sub"></p>
+<section id="make" hidden>
+  <div class="tabs" id="tpl"></div>
+  <div id="mb"></div>
+  <div class="sw" id="sw" role="group"></div>
+  <label for="m" id="lm"></label><textarea id="m" rows="3" maxlength="140"></textarea>
+  <label for="n" id="ln"></label><input id="n" maxlength="24" autocomplete="given-name">
+  <p class="err" id="err" role="status"></p>
+  <button class="btn" id="send"></button>
+  <button class="btn alt" id="prev"></button>
+  <p class="foot" id="priv"></p>
+</section>
+<section id="play" hidden>
+  <div id="pb"></div>
+  <div class="row" id="ctl"><button class="btn alt" id="mode"></button><button class="btn alt" id="hint"></button></div>
+  <div id="open" hidden>
+    <div class="msg" id="msg"></div>
+    <button class="btn" id="reply"></button>
+    <a class="btn alt" id="store" href="#"></a>
+  </div>
+</section>
+</main>
+<script>
+/* Головоломка-открытка (Joychest 1.0.7, идея №1). Отправитель рисует картинку и пишет послание, друг решает
+   японский кроссворд и открывает его. Всё лежит в самой ссылке после «#»: эту часть адреса браузер на сервер
+   не отправляет, поэтому послание не видит ни сайт, ни счётчик.
+   Если по числам картинка решается не однозначно, часть клеток открывается заранее: гадать не нужно. */
+(function(){
+  "use strict";
+  var $=function(i){return document.getElementById(i)};
+  var L=(new URLSearchParams(location.search).get("lang")||navigator.language||"en").slice(0,2).toLowerCase(),li=L==="ru"?1:L==="uz"?2:0;
+  document.documentElement.lang=["en","ru","uz"][li];
+  var T={
+    mk:["Make a puzzle card","Сделай открытку-головоломку","Boshqotirma-otkritka yasang"],
+    mks:["Draw a picture and write a message. Your friend solves the puzzle to open it.","Нарисуй картинку и напиши послание. Друг решит головоломку и откроет его.","Rasm chizing va xabar yozing. Do‘stingiz boshqotirmani yechib, uni ochadi."],
+    to:["{0} sent you a puzzle card","{0}: тебе открытка-головоломка","{0} sizga boshqotirma-otkritka yubordi"],
+    to0:["You got a puzzle card","Тебе открытка-головоломка","Sizga boshqotirma-otkritka keldi"],
+    tos:["Numbers show how many cells in a row to fill. Finish the picture and the message opens.","Числа – сколько клеток подряд закрасить. Заверши картинку, и послание откроется.","Raqamlar ketma-ket nechta katak bo‘yalishini bildiradi. Rasmni tugating — xabar ochiladi."],
+    lm:["Message","Послание","Xabar"],ln:["Your name (optional)","Твоё имя (можно не писать)","Ismingiz (ixtiyoriy)"],
+    ph:["Happy New Year! 🎄","С Новым годом! 🎄","Yangi yil muborak! 🎄"],
+    send:["Send the card","Отправить открытку","Otkritkani yuborish"],prev:["Try it myself","Попробовать самому","O‘zim sinab ko‘raman"],
+    clear:["Clear","Стереть","Tozalash"],few:["Draw something first: at least 6 cells.","Сначала нарисуй что-нибудь: хотя бы 6 клеток.","Avval biror narsa chizing: kamida 6 ta katak."],
+    nomsg:["Write a message.","Напиши послание.","Xabar yozing."],copied:["Link copied. Paste it to your friend.","Ссылка скопирована. Вставь её другу.","Havola nusxalandi. Do‘stingizga yuboring."],
+    copyit:["Copy this link:","Скопируй ссылку:","Havolani nusxalang:"],
+    priv:["The message lives only in the link. Anyone with the link can open it, so no secrets.","Послание хранится только в ссылке. Открыть её может любой, у кого она есть, поэтому секретов не пиши.","Xabar faqat havolada saqlanadi. Havolasi bor har kim ochishi mumkin — sir yozmang."],
+    fill:["■ Fill","■ Закрасить","■ Bo‘yash"],mark:["✕ Mark empty","✕ Пусто","✕ Bo‘sh"],hint:["💡 Hint","💡 Подсказка","💡 Yordam"],
+    won:["You opened it! 🎉","Открыто! 🎉","Ochildi! 🎉"],reply:["Send a card back","Ответить открыткой","Javob otkritka yuborish"],
+    store:["Get Joychest: 20 puzzle games","Скачать Joychest: 20 головоломок","Joychest’ni yuklab olish: 20 ta boshqotirma"],
+    back:["Back to drawing","Вернуться к рисунку","Rasmga qaytish"],bad:["This card link is broken. Make your own!","Ссылка на открытку повреждена. Сделай свою!","Otkritka havolasi buzilgan. O‘zingiznikini yasang!"],
+    share:["💌 A puzzle card for you. Solve it to open the message:","💌 Тебе открытка-головоломка. Реши, чтобы открыть послание:","💌 Sizga boshqotirma-otkritka. Xabarni ochish uchun yeching:"]};
+  var t=function(k,a){return T[k][li].replace("{0}",a||"")};
+  var N=8,COL=["#E5383B","#2457E6","#1F9D55","#D9480F","#7C3AED"];
+  var TPL=[["❤️","66ffffff7e3c1800",0],["🎄","183c3c7e7eff1818",2],["⭐","18183cffff7e6642",3],["🎁","663cffff18ffffff",0],["🙂","3c7edbffbdc37e3c",3],["🌷","5a7e7e3c1899bd7e",0],["🏠","183c7effff66667e",4]];
+
+  /* ── Кроссворд ── */
+  function clues(a){var o=[],r=0;a.forEach(function(v){if(v)r++;else if(r){o.push(r);r=0}});if(r)o.push(r);return o.length?o:[0]}
+  var row=function(g,y){return g.slice(y*N,y*N+N)},col=function(g,x){var o=[];for(var y=0;y<N;y++)o.push(g[y*N+x]);return o};
+  // Что известно о строке при данных числах: 1, 0 или -1. Перебор всех расстановок: при 8 клетках их мало.
+  function line(cl,cur){var ok=0,a=[],b=[];
+    (function rec(i,pos,ln){
+      if(i===cl.length||cl[0]===0){var f=ln.concat(new Array(N-ln.length).fill(0));if(f.every(function(v,k){return cur[k]<0||cur[k]===v})){ok++;f.forEach(function(v,k){v?a[k]=1:b[k]=1})}return}
+      for(var s=pos;s+cl[i]<=N;s++){var n=ln.concat(new Array(s-ln.length).fill(0),new Array(cl[i]).fill(1));if(n.length<N)n.push(0);rec(i+1,s+cl[i]+1,n)}
+    })(0,0,[]);
+    return ok?cur.map(function(v,k){return a[k]&&b[k]?-1:a[k]?1:0}):null}
+  function solve(sol,g){var ch=true;while(ch){ch=false;
+    for(var i=0;i<N;i++){var r=line(clues(row(sol,i)),row(g,i));r&&r.forEach(function(v,x){if(g[i*N+x]!==v){g[i*N+x]=v;ch=true}});
+      var c=line(clues(col(sol,i)),col(g,i));c&&c.forEach(function(v,y){if(g[y*N+i]!==v){g[y*N+i]=v;ch=true}})}}return g}
+  // Клетки, которые надо открыть заранее, чтобы картинка решалась без угадывания.
+  function given(sol){var giv={},g=solve(sol,new Array(N*N).fill(-1)),k;
+    while((k=g.findIndex(function(v,i){return v<0&&sol[i]}))>=0||(k=g.indexOf(-1))>=0){giv[k]=1;g[k]=sol[k];solve(sol,g)}return giv}
+
+  /* ── Ссылка: #1.<16 hex>.<цвет>.<послание>.<имя> ── */
+  function enc(s){var b=new TextEncoder().encode(s),o="";b.forEach(function(x){o+=String.fromCharCode(x)});return btoa(o).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+  function dec(s){var b=atob(s.replace(/-/g,"+").replace(/_/g,"/"));return new TextDecoder("utf-8",{fatal:true}).decode(Uint8Array.from(b,function(c){return c.charCodeAt(0)}))}
+  function toHex(g){var o="";for(var i=0;i<64;i+=4)o+=(g[i]*8+g[i+1]*4+g[i+2]*2+g[i+3]).toString(16);return o}
+  function fromHex(h){var g=[];h.split("").forEach(function(c){var v=parseInt(c,16);g.push(v>>3&1,v>>2&1,v>>1&1,v&1)});return g}
+  function parse(h){try{var p=h.replace(/^#/,"").split(".");if(p[0]!=="1"||!/^[0-9a-f]{16}$/.test(p[1]))return null;var g=fromHex(p[1]),m=dec(p[3]).slice(0,140),n=dec(p[4]||"").slice(0,24);
+    return g.some(Boolean)&&m.trim()?{g:g,c:Math.max(0,Math.min(COL.length-1,p[2]|0)),m:m,n:n.trim(),hex:p[1]}:null}catch(e){return null}}
+
+  /* ── Счётчик: без послания, имени и рисунка ── */
+  var id;try{id=localStorage.getItem("jc_web_id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem("jc_web_id",id)}}catch(e){id="anon"+Math.random().toString(36).slice(2,10)}
+  function hit(ev,mode,x){try{var b={id:id,event:ev,g:"card",mode:mode,lang:["en","ru","uz"][li],page:"p"};for(var k in x)b[k]=x[k];
+    var u="https://noxify.uk/api/joychest/v1/web/event",j=JSON.stringify(b);
+    if(navigator.sendBeacon)navigator.sendBeacon(u,new Blob([j],{type:"text/plain"}));else fetch(u,{method:"POST",body:j,keepalive:true,mode:"no-cors"})}catch(e){}}
+
+  /* ── Поле ── */
+  function board(host,sol,color,onCell){
+    var nums=!!sol,w=Math.min(document.documentElement.clientWidth-28,440)-24,lab=nums?54:0,s=Math.floor(Math.min(44,(w-lab-6)/N));
+    var b=document.createElement("div");b.className="board";b.style.setProperty("--s",s+"px");b.style.setProperty("--c",COL[color]);
+    b.style.gridTemplateColumns=(nums?lab+"px ":"")+"repeat("+N+","+s+"px)";b.style.gridTemplateRows=(nums?"auto ":"")+"repeat("+N+","+s+"px)";
+    var cs=[],rl=[],cl=[],num=function(c,a){var d=document.createElement("div");d.className="n "+c;a.forEach(function(v){var e=document.createElement("span");e.textContent=v;d.appendChild(e)});b.appendChild(d);return d};
+    if(nums){b.appendChild(document.createElement("div"));for(var x=0;x<N;x++)cl.push(num("c",clues(col(sol,x))))}
+    for(var y=0;y<N;y++){if(nums)rl.push(num("r",clues(row(sol,y))));for(x=0;x<N;x++){var e=document.createElement("i");e.style.setProperty("--k",x+y*2);if(x===3)e.classList.add("v");if(y===3)e.classList.add("h");b.appendChild(e);cs.push(e)}}
+    host.textContent="";host.appendChild(b);
+    // Клетку ищем по координатам: быстрый палец перескакивает клетки, поэтому проходим весь отрезок.
+    var last=-1,val=null,at=function(ev){var a=cs[0].getBoundingClientRect(),z=cs[63].getBoundingClientRect(),x=Math.floor((ev.clientX-a.left)/(z.right-a.left)*N),y=Math.floor((ev.clientY-a.top)/(z.bottom-a.top)*N);return x<0||y<0||x>=N||y>=N?-1:y*N+x};
+    b.addEventListener("pointerdown",function(ev){var k=at(ev);if(k<0)return;ev.preventDefault();try{b.setPointerCapture(ev.pointerId)}catch(x){}last=k;val=onCell(k,null)});
+    b.addEventListener("pointermove",function(ev){if(val==null)return;var k=at(ev);if(k<0||k===last)return;var ax=last%N,ay=last/N|0,dx=k%N-ax,dy=(k/N|0)-ay,n=Math.max(Math.abs(dx),Math.abs(dy));
+      for(var i=1;i<=n&&val!=null;i++)val=onCell(Math.round(ay+dy*i/n)*N+Math.round(ax+dx*i/n),val);last=k});
+    ["pointerup","pointercancel"].forEach(function(q){b.addEventListener(q,function(){val=null})});
+    return {el:b,cells:cs,rows:rl,cols:cl}}
+
+  /* ── Рисование ── */
+  var pic=fromHex(TPL[1][1]),color=TPL[1][2],mbd;
+  function drawMake(){mbd=board($("mb"),null,color,function(k,v){if(v==null)v=pic[k]?0:1;pic[k]=v;mbd.cells[k].classList.toggle("on",!!v);$("err").textContent="";return v});
+    pic.forEach(function(v,k){mbd.cells[k].classList.toggle("on",!!v)});[].forEach.call($("sw").children,function(b,i){b.classList.toggle("on",i===color);b.setAttribute("aria-pressed",i===color)})}
+  function make(){
+    $("play").hidden=true;$("make").hidden=false;$("h").textContent=t("mk");$("sub").textContent=t("mks");
+    if(!$("tpl").children.length){
+      TPL.forEach(function(p){var b=document.createElement("button");b.type="button";b.textContent=p[0];b.onclick=function(){pic=fromHex(p[1]);color=p[2];drawMake()};$("tpl").appendChild(b)});
+      var c=document.createElement("button");c.type="button";c.className="w";c.textContent=t("clear");c.onclick=function(){pic=new Array(64).fill(0);drawMake()};$("tpl").appendChild(c);
+      COL.forEach(function(h,i){var b=document.createElement("button");b.type="button";b.style.background=h;b.setAttribute("aria-label",["Red","Blue","Green","Orange","Purple"][i]);b.onclick=function(){color=i;drawMake()};$("sw").appendChild(b)});
+      $("lm").textContent=t("lm");$("ln").textContent=t("ln");$("m").placeholder=t("ph");$("send").textContent=t("send");$("prev").textContent=t("prev");$("priv").textContent=t("priv")}
+    drawMake();window.scrollTo(0,0)}
+  function link(){var m=$("m").value.trim();if(pic.filter(Boolean).length<6){$("err").textContent=t("few");return null}if(!m){$("err").textContent=t("nomsg");$("m").focus();return null}
+    return location.origin+location.pathname+"#1."+toHex(pic)+"."+color+"."+enc(m)+"."+enc($("n").value.trim())}
+  $("send").onclick=function(){var u=link();if(!u)return;hit("web_win","make");
+    var copy=function(){var done=function(){$("err").textContent=t("copied")},no=function(){$("err").textContent=t("copyit")+" "+u};try{navigator.clipboard.writeText(u).then(done,no)}catch(e){no()}};
+    if(navigator.share)navigator.share({text:t("share")+"\n"+u}).catch(function(e){if(!e||e.name!=="AbortError")copy()});else copy()};
+  $("prev").onclick=function(){var u=link();if(u)play(parse(u.split("#")[1]),true)};
+
+  /* ── Решение ── */
+  function play(card,preview){
+    $("make").hidden=true;$("play").hidden=false;$("open").hidden=true;$("ctl").hidden=false;
+    $("h").textContent=card.n?t("to",card.n):t("to0");$("sub").textContent=t("tos");
+    var sol=card.g,giv=given(sol),st=new Array(64).fill(0),mode=1,done=false,key="jc_card_"+card.hex;
+    if(!preview)try{var s=localStorage.getItem(key);if(s&&/^[012]{64}$/.test(s))st=s.split("").map(Number)}catch(e){}
+    Object.keys(giv).forEach(function(k){st[k]=sol[k]?1:2});
+    st.forEach(function(v,k){if(v===1&&!sol[k])st[k]=2});
+    var bd=board($("pb"),sol,card.c,function(k,v){
+      if(done||giv[k])return done?null:v==null?null:v;
+      if(v==null)v=st[k]===mode?0:mode;else if(v&&st[k]&&st[k]!==v)return v;
+      if(st[k]===v)return v;
+      if(v===1&&!sol[k]){st[k]=2;draw();var e=bd.cells[k];e.classList.add("bad");setTimeout(function(){e.classList.remove("bad")},600);try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}return null}
+      st[k]=v;var c=bd.cells[k];c.classList.remove("new");void c.offsetWidth;c.classList.add("new");draw();check();return v});
+    function draw(){st.forEach(function(v,k){var c=bd.cells[k].classList;c.toggle("on",v===1);c.toggle("x",v===2);c.toggle("giv",!!giv[k])});
+      for(var i=0;i<N;i++){var r=row(sol,i),c=col(sol,i);bd.rows[i].classList.toggle("ok",row(st,i).every(function(v,x){return (v===1)===!!r[x]}));bd.cols[i].classList.toggle("ok",col(st,i).every(function(v,y){return (v===1)===!!c[y]}))}
+      if(!preview)try{localStorage.setItem(key,st.join(""))}catch(e){}}
+    function check(){if(done||!sol.every(function(v,k){return !v||st[k]===1}))return;done=true;st=st.map(function(v){return v===1?1:0});draw();bd.el.classList.add("done");if(!preview)hit("web_win","solve");
+      setTimeout(function(){$("h").textContent=t("won");$("sub").textContent="";$("ctl").hidden=true;$("msg").textContent=card.m;if(card.n){var s=document.createElement("small");s.textContent="— "+card.n;$("msg").appendChild(s)}
+        $("reply").textContent=preview?t("back"):t("reply");$("open").hidden=false;$("open").scrollIntoView({block:"nearest",behavior:"smooth"})},900)}
+    function setMode(){$("mode").textContent=mode===1?t("fill"):t("mark")}
+    $("mode").onclick=function(){mode=3-mode;setMode()};$("hint").textContent=t("hint");
+    $("hint").onclick=function(){if(done)return;var k=sol.findIndex(function(v,i){return v&&st[i]!==1});if(k<0)return;st[k]=1;var c=bd.cells[k];c.classList.remove("new");void c.offsetWidth;c.classList.add("new");draw();check()};
+    $("reply").onclick=function(){if(!preview){history.pushState(null,"",location.pathname+location.search);$("m").value="";hit("web_play","make")}make()};
+    setMode();draw();window.scrollTo(0,0);check()}
+
+  var ios=/iPhone|iPad|iPod/.test(navigator.userAgent);
+  $("store").textContent=t("store");
+  $("store").href=ios?"https://apps.apple.com/app/id6842474415":"https://play.google.com/store/apps/details?id=dev.aliev.joychest&referrer="+encodeURIComponent("utm_source=card&utm_medium=link&utm_campaign=card");
+  $("store").addEventListener("click",function(){hit("web_store","solve",{store:ios?"ios":"play"})});
+  function start(){var h=location.hash;if(h.length>1){var c=parse(h);if(c){play(c,false);hit("web_open","solve");return}make();$("err").textContent=t("bad");return}make();hit("web_open","make")}
+  addEventListener("hashchange",start);start();
+})();
+</script>
+</body></html>

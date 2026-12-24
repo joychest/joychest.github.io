@@ -201,7 +201,7 @@
       return v}
     function bestMove(){var best=null,bv=-1;for(var k=0;k<N*N;k++)[k%N<N-1?k+1:-1,k+N<N*N?k+N:-1].forEach(function(j){
         if(j<0||!g[k]||!g[j]||ice[k]||ice[j]||!((g[k].s&&g[j].s)||swapOk(g,k,j)))return;var v=worth(k,j);if(v>bv){bv=v;best=[k,j]}});return best}
-    function hint(){if(busy||done)return false;var m=bestMove();if(!m)return false;hints++;m.forEach(function(k){var el=els[g[k].id];el&&el.classList.add("hl")});
+    function hint(n){if(busy||done)return false;var m=bestMove();if(!m)return false;n==="nudge"||hints++;m.forEach(function(k){var el=els[g[k].id];el&&el.classList.add("hl")});
       later(function(){board.querySelectorAll(".jm3-g.hl").forEach(function(e){e.classList.remove("hl")})},2400)}
 
     // Управление: свайп по камню или два касания соседних камней.

@@ -111,7 +111,10 @@
     var nb0=api.button("notes");nb0&&nb0.setAttribute("aria-label",T("sudoku_notes"));var eb0=api.button("erase");eb0&&eb0.setAttribute("aria-label",T("sudoku_erase"));
     render();
     api.guided&&!d.demo&&later(function(){api.toast(window.jcTip?jcTip("sudoku"):T("sudoku_tip"),3200)},500);
-    return {fitEl:root,hint:hint,canHint:function(){return !done},destroy:function(){dead=true;timers.forEach(clearTimeout);hideHand();window.removeEventListener("keydown",kd)}};
+    // Рука: клетка, где вариант один, и её цифра.
+    function nudge(cb){if(done)return;var b=-1,bc=9;for(var k=0;k<36;k++){if(g[k])continue;var n=0;for(var v=1;v<=6;v++)if(ok(g,k,v))n++;if(n<bc){bc=n;b=k}}if(b<0)return;
+      cb([cells[b],pads[d.sol[b]-1]].map(function(e){var r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}))}
+    return {fitEl:root,hint:hint,nudge:nudge,canHint:function(){return !done},destroy:function(){dead=true;timers.forEach(clearTimeout);hideHand();window.removeEventListener("keydown",kd)}};
   }
 
   var css=document.createElement("style");css.textContent=[

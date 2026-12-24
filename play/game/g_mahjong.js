@@ -167,7 +167,7 @@
     function undo(){if(done||!hist.length)return;var p=hist.pop();alive[p[0]]=alive[p[1]]=1;sel=-1;clearHl();api.sfx("tap");render();save()}
     function doShuffle(){if(done)return;if(shLeft<=0||!shuffle(true)){api.sfx("bad");return}shLeft--;shUsed++;render();save()}
     // Подсказка: подсвечивает две свободные одинаковые кости.
-    function hint(){if(done)return false;var p=goodPair();if(!p){stuck();return false}hints++;clearHl();els[p[0]].classList.add("hl");els[p[1]].classList.add("hl");sel=-1;render();
+    function hint(n){if(done)return false;var p=goodPair();if(!p){stuck();return false}n==="nudge"||hints++;clearHl();els[p[0]].classList.add("hl");els[p[1]].classList.add("hl");sel=-1;render();
       later(function(){clearHl();render()},2600)}
     board.addEventListener("click",function(e){var b=e.target.closest(".jmj-t");if(!b)return;tap(+b.dataset.i)});
     // Обучение: рука показывает первую кость пары, затем вторую.

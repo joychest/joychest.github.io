@@ -7,6 +7,11 @@
 <meta property="og:image:width" content="1024">
 <meta property="og:image:height" content="500">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+/* Вызов с игрой сразу открывает её (Joychest 1.0.7, идея №103): приложение, если оно стоит, уже перехватило
+   ссылку раньше. Приглашение без игры, ?info=1 и выключенный JavaScript — эта страница с кнопками магазинов. */
+(function(){var q=new URLSearchParams(location.search);if(q.get("g")&&!q.get("info")&&(q.get("d")||q.get("l")))location.replace("/play/"+location.search+location.hash)})();
+</script>
 <style>
 body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#FFC533;color:#0E1016;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}
 main{padding:28px;max-width:440px}

@@ -19,9 +19,13 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0E1016
 #cta p{margin:0 0 12px;font-size:14px;line-height:1.35}
 #cta a.btn{display:block;text-align:center;background:#0E1016;color:#fff;text-decoration:none;font-weight:800;font-size:17px;padding:13px;border-radius:16px}
 #cta button{position:absolute;top:8px;right:8px;border:0;background:none;font-size:20px;padding:6px 10px;cursor:pointer;color:#0E1016}
+#fr{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translate(-50%,-260%);max-width:calc(100vw - 24px);background:#0E1016;color:#fff;border-radius:18px;padding:11px 16px;font-size:15px;line-height:1.3;font-weight:700;text-align:center;box-shadow:0 10px 26px rgba(0,0,0,.35);transition:transform .35s ease;z-index:4;pointer-events:none;overflow-wrap:anywhere}
+#fr.on{transform:translate(-50%,0)}
+#fr small{display:block;font-weight:600;opacity:.8;font-size:13px}
 </style></head>
 <body>
 <iframe id="game" title="Joychest" allow="autoplay"></iframe>
+<div id="fr" role="status"></div>
 <div id="cta" role="dialog" aria-live="polite">
   <button id="x" aria-label="Close">✕</button>
   <h2 id="ct"></h2><p id="cp"></p>
@@ -76,7 +80,15 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0E1016
     var win=mode==="daily"?(!base.daily&&cur.daily):(cur.level||0)>base.level;
     if(win&&!won){won=true;hit("web_win");setTimeout(function(){document.getElementById("cta").classList.add("on")},1400)}
   });
-  hit("web_play");
+  // Кто позвал и какой у него результат. Имя приходит после «#» и показывается только как текст.
+  var nm="";try{nm=decodeURIComponent((location.hash.match(/(?:^#|&)n=([^&]*)/)||[])[1]||"").replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,"").trim().slice(0,24)}catch(e){}
+  if(t>0){
+    var F=[["Beat the time","Your friend’s result"],["Побей время","Результат друга"],["Vaqtdan o‘zib ket","Do‘stning natijasi"]][i],fr=document.getElementById("fr");
+    fr.textContent=(nm||F[1])+": "+Math.floor(t/60)+":"+("0"+t%60).slice(-2)+(s?" "+"⭐".repeat(s):"");
+    var sm=document.createElement("small");sm.textContent=F[0];fr.appendChild(sm);
+    setTimeout(function(){fr.classList.add("on")},700);setTimeout(function(){fr.classList.remove("on")},5200);
+  }
+  hit("web_open",{page:"play"});hit("web_play");
   document.getElementById("game").src=src;
 })();
 </script>

@@ -144,7 +144,8 @@
     var hb=api.button("hint");hb&&(hb.innerHTML=hb.innerHTML.replace(/^(<svg[\s\S]*?<\/svg>)/,'$1 '));
     draw();status();newBlock();raf=requestAnimationFrame(tick);
     api.guided&&!d.demo&&later(function(){api.toast(window.jcTip?jcTip("stack"):T("stack_tag"),3200)},500);
-    return {fitEl:root,hint:hint,canHint:function(){return !done&&slowLeft===0},destroy:function(){dead=true;cancelAnimationFrame(raf);timers.forEach(clearTimeout);hideHand();
+    function nudge(cb){if(done)return;var r=root.getBoundingClientRect();cb([[r.left+r.width/2,r.top+r.height*.62]])}
+    return {fitEl:root,hint:hint,nudge:nudge,canHint:function(){return !done&&slowLeft===0},destroy:function(){dead=true;cancelAnimationFrame(raf);timers.forEach(clearTimeout);hideHand();
       area.removeEventListener("pointerdown",pd);window.removeEventListener("keydown",kd)}};
   }
 
