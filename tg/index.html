@@ -31,6 +31,7 @@ header b{font-size:24px;letter-spacing:-.5px}
 .g i{position:relative;display:block;width:100%;max-width:70px;aspect-ratio:1}.g svg{width:100%;height:100%;display:block}
 .g span{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;max-width:100%}@media(max-width:350px){.g{font-size:11px}}
 .g.ok i::after{content:"✓";position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#22c55e;color:#fff;font:800 15px/24px system-ui;text-align:center;box-shadow:0 0 0 3px var(--card)}
+.tr{grid-template-columns:repeat(3,1fr)}.tr .g{font-size:14px}.tr .g i{max-width:92px}.rest{margin-top:16px}.btn.get{margin-top:14px;background:var(--b)}
 .app{display:flex;gap:12px;align-items:center;text-align:left;width:100%}
 .app .jc-chester{width:62px;flex:none}.app b{display:block;font-size:17px;margin-bottom:2px}.app small{font-size:14px;color:var(--mut);line-height:1.3;display:block}
 #play{position:fixed;inset:0;background:#F3F5FA;z-index:9;display:none}#play.on{display:block}
@@ -55,9 +56,9 @@ header b{font-size:24px;letter-spacing:-.5px}
   lc=(lc||navigator.language||"en").slice(0,2).toLowerCase();
   var i=/^(ru|be|kk|ky|tg)$/.test(lc)?1:lc==="uz"?2:0,LANG=["en","ru","uz"][i];document.documentElement.lang=LANG;
   var X=[
-    {day:"Daily puzzle",play:"▶ Play",again:"Play again",call:"Challenge a friend",more:"Today’s puzzles",sub:"{0} of {1} solved. New ones at midnight.",app:"All levels are in the app",appd:"Hundreds of levels, Chester and no internet needed. Free.",beat:"Your friend’s time: {0}. Can you beat it?",won:"You were {0} faster than your friend! 🎉",lost:"Your friend was {0} faster. One more go?",tie:"Exactly your friend’s time! 🤝",load:"Opening the puzzle…",slow:"Slow connection, still loading…",txt:"I solved it in {0}. Can you beat me?"},
-    {day:"Задача дня",play:"▶ Играть",again:"Сыграть ещё раз",call:"Позвать друга",more:"Задачи на сегодня",sub:"Решено {0} из {1}. Новые появятся в полночь.",app:"Все уровни — в приложении",appd:"Сотни уровней, Честер и игра без интернета. Бесплатно.",beat:"Время друга: {0}. Побьёшь?",won:"Ты быстрее друга на {0}! 🎉",lost:"Друг быстрее на {0}. Ещё раз?",tie:"Ровно как у друга! 🤝",load:"Открываю задачу…",slow:"Медленная сеть, ещё гружу…",txt:"Моё время — {0}. Побьёшь?"},
-    {day:"Kun topshirig‘i",play:"▶ O‘ynash",again:"Yana o‘ynash",call:"Do‘stni chaqirish",more:"Bugungi topshiriqlar",sub:"{1} tadan {0} tasi yechildi. Yangilari yarim tunda.",app:"Barcha darajalar ilovada",appd:"Yuzlab darajalar, Chester va internetsiz o‘yin. Bepul.",beat:"Do‘stingning vaqti: {0}. Yenga olasanmi?",won:"Do‘stingdan {0} tezroqsan! 🎉",lost:"Do‘sting {0} tezroq. Yana bir bor?",tie:"Do‘sting bilan teng! 🤝",load:"Topshiriq ochilmoqda…",slow:"Internet sekin, yuklanmoqda…",txt:"Mening vaqtim — {0}. Yenga olasanmi?"}][i];
+    {day:"Daily puzzle",play:"▶ Play",again:"Play again",call:"Challenge a friend",more:"Try three more",sub:"Free today. Tomorrow you get other games.",app:"{0} more games in the app",appd:"Hundreds of levels, all 20 games every day, no internet needed. Free.",get:"Open the app",next:"Next level in the app",beat:"Your friend’s time: {0}. Can you beat it?",won:"You were {0} faster than your friend! 🎉",lost:"Your friend was {0} faster. One more go?",tie:"Exactly your friend’s time! 🤝",load:"Opening the puzzle…",slow:"Slow connection, still loading…",txt:"I solved it in {0}. Can you beat me?"},
+    {day:"Задача дня",play:"▶ Играть",again:"Сыграть ещё раз",call:"Позвать друга",more:"Попробуй ещё три",sub:"Сегодня открыты эти, завтра будут другие.",app:"Ещё {0} игр в приложении",appd:"Сотни уровней, все 20 игр каждый день, играй без интернета. Бесплатно.",get:"Открыть приложение",next:"Следующий уровень в приложении",beat:"Время друга: {0}. Побьёшь?",won:"Ты быстрее друга на {0}! 🎉",lost:"Друг быстрее на {0}. Ещё раз?",tie:"Ровно как у друга! 🤝",load:"Открываю задачу…",slow:"Медленная сеть, ещё гружу…",txt:"Моё время — {0}. Побьёшь?"},
+    {day:"Kun topshirig‘i",play:"▶ O‘ynash",again:"Yana o‘ynash",call:"Do‘stni chaqirish",more:"Yana uchtasini sinab ko‘r",sub:"Bugun shular ochiq, ertaga boshqalari bo‘ladi.",app:"Ilovada yana {0} ta o‘yin",appd:"Yuzlab darajalar, har kuni 20 ta o‘yin, internetsiz ham ishlaydi. Bepul.",get:"Ilovani ochish",next:"Keyingi daraja ilovada",beat:"Do‘stingning vaqti: {0}. Yenga olasanmi?",won:"Do‘stingdan {0} tezroqsan! 🎉",lost:"Do‘sting {0} tezroq. Yana bir bor?",tie:"Do‘sting bilan teng! 🤝",load:"Topshiriq ochilmoqda…",slow:"Internet sekin, yuklanmoqda…",txt:"Mening vaqtim — {0}. Yenga olasanmi?"}][i];
   function f(s,a,b){return s.replace("{0}",a).replace("{1}",b)}
   function time(s){return Math.floor(s/60)+":"+("0"+Math.floor(s%60)).slice(-2)}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
@@ -67,6 +68,8 @@ header b{font-size:24px;letter-spacing:-.5px}
   function key(n){return new Date(n*864e5).toISOString().slice(0,10).replace(/-/g,"")}
   function num(n){return n-Math.round(Date.UTC(2026,11,1)/864e5)+1}
   function gameOf(n){return ORDER[n%ORDER.length]}
+  // Витрина: в Telegram открыты задача дня и три пробные игры (каждый день другие), остальное ведёт в приложение.
+  function trial(n){var L=ORDER.length,q=L/4;return [1,2,3].map(function(k){return ORDER[(n+Math.round(k*q))%L]})}
 
   // ───── Память: этот телефон и облако Telegram (тогда серия та же на другом устройстве) ─────
   var S={d:0,r:{},last:0,n:0},KEY="jc_tg_v1"; // d — день результатов, r — {игра:[сек,звёзды]}, last — день серии, n — её длина
@@ -98,8 +101,9 @@ header b{font-size:24px;letter-spacing:-.5px}
     var text="Joychest #"+num(day)+" · "+A.name[g][i][0]+"\n⏱ "+time(t)+(s?" "+"⭐".repeat(s):"")+"\n"+f(X.txt,time(t));
     var link="https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(text);
     if(can("6.1"))tg.openTelegramLink(link);else window.open(link,"_blank")}
-  function store(){var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||inTg&&tg.platform==="ios";hit("web_store",{store:ios?"ios":"play"});
-    var u=ios?"https://apps.apple.com/app/id6842474415":"https://play.google.com/store/apps/details?id=dev.aliev.joychest&referrer="+encodeURIComponent("utm_source=telegram&utm_medium=miniapp&utm_campaign=tg");
+  // from — откуда нажали: hero, tile, card (для аналитики и Google Play).
+  function store(from){var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||inTg&&tg.platform==="ios";hit("web_store",{store:ios?"ios":"play",r:from||"card"});
+    var u=ios?"https://apps.apple.com/app/id6842474415":"https://play.google.com/store/apps/details?id=dev.aliev.joychest&referrer="+encodeURIComponent("utm_source=telegram&utm_medium=miniapp&utm_campaign=tg&utm_content="+(from||"card"));
     if(can("6.1"))tg.openLink(u);else window.open(u,"_blank")}
 
   // ───── Главная ─────
@@ -113,12 +117,13 @@ header b{font-size:24px;letter-spacing:-.5px}
     if(duel){var d=duel.my?duel.t-duel.my:null,x=el("div","fr",A.name[duel.g][i][0]+" · "+(d===null?f(X.beat,time(duel.t)+(duel.s?" "+"⭐".repeat(duel.s):"")):d>0?f(X.won,time(d)):d<0?f(X.lost,time(-d)):X.tie));
       var b=button("btn",duel.my?X.again:X.play,function(){start(duel.g,duel.off,duel)});b.style.cssText="margin-top:12px;background:var(--y);color:var(--ink)";x.appendChild(b);h.appendChild(x)}
     var c=el("section","hero");c.appendChild(el("span","num",X.day+" · #"+num(n)));c.appendChild(el("h1",0,A.name[g][i][0]));c.appendChild(el("p",0,A.name[g][i][1]));c.appendChild(chester());
-    if(mine){c.appendChild(el("div","res","⏱ "+time(mine[0])+" "+"⭐".repeat(mine[1])));c.appendChild(button("btn","📤 "+X.call,function(){share(n,g,mine[0],mine[1])}));c.appendChild(button("btn alt",X.again,function(){start(g,0)}))}
+    if(mine){c.appendChild(el("div","res","⏱ "+time(mine[0])+" "+"⭐".repeat(mine[1])));c.appendChild(button("btn",X.next+" ▶",function(){store("hero")}));c.appendChild(button("btn alt","📤 "+X.call,function(){share(n,g,mine[0],mine[1])}))}
     else c.appendChild(button("btn",X.play,function(){start(g,0)}));
     h.appendChild(c);
-    var s=el("section","sec");s.appendChild(el("h2",0,X.more));s.appendChild(el("p",0,f(X.sub,Object.keys(r).length,ORDER.length)));
-    var gr=el("div","grid");ORDER.forEach(function(k){var b=button("g"+(r[k]?" ok":""),null,function(){start(k,0)}),ic=el("i");ic.innerHTML=A.icon[k];b.appendChild(ic);b.appendChild(el("span",0,A.name[k][i][0]));if(r[k])b.setAttribute("aria-label",A.name[k][i][0]+" ✓ "+time(r[k][0]));gr.appendChild(b)});s.appendChild(gr);h.appendChild(s);
-    var a=el("section","sec"),ab=button("app",null,store);ab.appendChild(chester());var tx=el("div");tx.appendChild(el("b",0,X.app));tx.appendChild(el("small",0,X.appd));ab.appendChild(tx);a.appendChild(ab);h.appendChild(a);
+    function tiles(ids,cls,fn){var gr=el("div","grid "+cls);ids.forEach(function(k){var ok=cls==="tr"&&r[k],b=button("g"+(ok?" ok":""),null,function(){fn(k)}),ic=el("i");ic.innerHTML=A.icon[k];b.appendChild(ic);b.appendChild(el("span",0,A.name[k][i][0]));if(ok)b.setAttribute("aria-label",A.name[k][i][0]+" ✓ "+time(r[k][0]));gr.appendChild(b)});return gr}
+    var T=trial(n),s=el("section","sec");s.appendChild(el("h2",0,X.more));s.appendChild(el("p",0,X.sub));s.appendChild(tiles(T,"tr",function(k){start(k,0)}));h.appendChild(s);
+    var rest=ORDER.filter(function(k){return k!==g&&T.indexOf(k)<0}),a=el("section","sec"),tx=el("div","app");tx.appendChild(chester());var td=el("div");td.appendChild(el("b",0,f(X.app,rest.length)));td.appendChild(el("small",0,X.appd));tx.appendChild(td);a.appendChild(tx);
+    a.appendChild(button("btn get",X.get,function(){store("card")}));a.appendChild(tiles(rest,"rest",function(){store("tile")}));h.appendChild(a);
   }
 
   // ───── Игра ─────
