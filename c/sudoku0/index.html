@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joychest — can you beat my time?</title>
+<meta property="og:title" content="Joychest — can you beat my time?">
+<meta property="og:description" content="Same daily puzzle, 5 minutes. Free, offline.">
+<meta property="og:image" content="https://joychest.github.io/c/sudoku0/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+/* Вызов с игрой сразу открывает её (Joychest 1.0.7, идея №103): приложение, если оно стоит, уже перехватило
+   ссылку раньше. Приглашение без игры, ?info=1 и выключенный JavaScript — эта страница с кнопками магазинов. */
+(function(){var q=new URLSearchParams(location.search);if(q.get("g")&&!q.get("info")&&(q.get("d")||q.get("l")))location.replace("/play/"+location.search+location.hash)})();
+</script>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#FFC533;color:#0E1016;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center}
+main{padding:28px;max-width:440px}
+.num{display:inline-block;background:#0E1016;color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px}
+h1{font-size:34px;line-height:1.15;margin:18px 0 8px}
+.res{font-size:22px;font-weight:800;margin:6px 0 22px}
+p{font-size:17px;line-height:1.45;margin:0 0 22px}
+a.btn{display:block;background:#0E1016;color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:16px;border-radius:18px;margin:10px 0}
+a.alt{background:#fff;color:#0E1016}
+a.go{background:#0E1016;color:#FFC533;font-size:20px;padding:18px}
+small{display:block;margin-top:18px;opacity:.7}
+</style></head>
+<body><main>
+<span class="num" id="num">Joychest</span>
+<h1 id="h">Can you beat my time?</h1>
+<div class="res" id="res"></div>
+<p id="p">Same daily puzzle for everyone. Smart little puzzles, 5 minutes a day — free and offline.</p>
+<a class="btn go" id="web" href="/play/">▶ Play now — in your browser</a>
+<a class="btn alt" id="play" href="https://play.google.com/store/apps/details?id=dev.aliev.joychest">Get it on Google Play</a>
+<a class="btn alt" id="ios" href="https://apps.apple.com/app/id6842474415">Download on the App Store</a>
+<small id="s">Already have Joychest? Open this link on your phone.</small>
+</main>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search),L=(navigator.language||"en").slice(0,2);
+  var G={"arrows":["Arrow Out","Стрелки","O‘qlar"],"tiles":["Triple Tiles","Три плитки","Uch plitka"],"cblocks":["Color Exit","Цветные блоки","Rangli bloklar"],"station":["Rail Yard Sort","Станция","Stansiya"],"aryk":["Water Gates","Арыки","Ariqlar"],"balls":["Tilt & Drop","Шары","Sharlar"],"lights":["Lighthouse Logic","Маяки","Mayoqlar"],"blocks":["Block Fit","Блоки","Bloklar"],"parking":["Parking Jam","Парковка","Avtoturargoh"],"flow":["Color Links","Соедини цвета","Ranglarni ula"],"nono":["Picture Logic","Японский кроссворд","Yapon krossvordi"],"merge":["Merge","Слияние","Birlashtir"],"pairs":["Pairs","Пары","Juftliklar"],"stack":["Stack","Стопка","Minora"],"solitaire":["Solitaire","Косынка","Kosinka"],"sudoku":["Mini Sudoku","Мини-судоку","Mini sudoku"],"bridges":["Bridges","Мосты","Ko‘priklar"],"water":["Water Sort","Перелей воду","Suv quy"],"diff":["Spot the Difference","Найди отличие","Farqini top"],"mahjong":["Mahjong","Маджонг","Mahjong"],"match3":["Match 3","Три в ряд","Uchtasi qatorda"],"bubbles":["Bubble Pop","Пузырьки","Pufakchalar"],"coco":["Coco Boom","Кокобум","Kokobum"]};
+  var i=L==="ru"?1:L==="uz"?2:0;
+  var TX=[["Can you beat my time?","Same daily puzzle for everyone. Smart little puzzles, 5 minutes a day — free and offline.","Get it on Google Play","Download on the App Store","Already have Joychest? Open this link on your phone."],
+          ["Побьёшь моё время?","Одна задача дня для всех. Умные головоломки на 5 минут в день — бесплатно и без интернета.","Скачать в Google Play","Скачать в App Store","Joychest уже есть? Откройте ссылку на телефоне."],
+          ["Vaqtimni yenga olasanmi?","Hammaga bitta kun topshirig‘i. Kuniga 5 daqiqalik aqlli boshqotirmalar — bepul va internetsiz.","Google Play’dan yuklab olish","App Store’dan yuklab olish","Joychest bormi? Havolani telefonda oching."]][i];
+  var LV=["Level","Уровень","Daraja"][i],GIFT=["🎁 Join with this link — you and your friend both get 150 coins","🎁 По этой ссылке — по 150 монет тебе и другу","🎁 Shu havola orqali — senga ham, do‘stingga ham 150 tangadan"][i];
+  document.documentElement.lang=["en","ru","uz"][i];
+  document.getElementById("h").textContent=TX[0];document.getElementById("p").textContent=TX[1];
+  document.getElementById("play").textContent=TX[2];document.getElementById("ios").textContent=TX[3];document.getElementById("s").textContent=TX[4];
+  var d=q.get("d")||"",g=G[q.get("g")],t=+q.get("t")||0,s=Math.min(3,+q.get("s")||0),r=(q.get("r")||"").replace(/[^a-z0-9]/gi,"").slice(0,16);
+  var lv=+q.get("l")||0;
+  if(r){var gf=document.createElement("p");gf.style.fontWeight="800";gf.textContent=GIFT;var pp=document.getElementById("p");pp.parentNode.insertBefore(gf,pp.nextSibling)}
+  if(lv>0&&lv<10000){document.getElementById("num").textContent="Joychest"+(g?" · "+g[i]:"")+" · "+LV+" "+lv;document.getElementById("p").textContent=["The same level is waiting for you. 20 smart puzzle games — free and offline.","Тебя ждёт тот же уровень. 20 умных головоломок — бесплатно и без интернета.","Seni xuddi shu daraja kutmoqda. 20 ta aqlli boshqotirma — bepul va internetsiz."][i]}
+  else if(/^\d{8}$/.test(d)){var n=Math.round((Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6))-Date.UTC(2026,11,1))/864e5)+1;if(n>0)document.getElementById("num").textContent="Joychest #"+n+(g?" · "+g[i]:"")}
+  if(t>0)document.getElementById("res").textContent="⏱ "+Math.floor(t/60)+":"+("0"+t%60).slice(-2)+(s?" "+"⭐".repeat(s):"");
+  var ref=encodeURIComponent("utm_source=challenge&utm_medium=link&utm_campaign="+(r||"none"));
+  document.getElementById("play").href="https://play.google.com/store/apps/details?id=dev.aliev.joychest&referrer="+ref;
+  // Игра в браузере (план 1.0.5, п. 2.1): те же параметры вызова, установка — после победы.
+  var web=document.getElementById("web");web.textContent=["▶ Play now — in your browser","▶ Играть сейчас — в браузере","▶ Hoziroq o‘ynash — brauzerda"][i];web.href="/play/"+location.search;
+  // Счётчик страниц (0.6): сервер Joychest пишет событие в аналитику, ключей на странице нет.
+  var id;try{id=localStorage.getItem("jc_web_id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem("jc_web_id",id)}}catch(e){id="anon"+Math.random().toString(36).slice(2,10)}
+  function hit(ev,x){try{var b={id:id,event:ev,g:q.get("g")||"",mode:lv>0?"level":"daily",r:r,lang:["en","ru","uz"][i],page:"c"};for(var k in x)b[k]=x[k];
+    var u="https://noxify.uk/api/joychest/v1/web/event",j=JSON.stringify(b);
+    if(navigator.sendBeacon)navigator.sendBeacon(u,new Blob([j],{type:"text/plain"}));else fetch(u,{method:"POST",body:j,keepalive:true,mode:"no-cors"})}catch(e){}}
+  hit("web_open");
+  document.getElementById("play").addEventListener("click",function(){hit("web_store",{store:"play"})});
+  document.getElementById("ios").addEventListener("click",function(){hit("web_store",{store:"ios"})});
+  var ua=navigator.userAgent;if(/iPhone|iPad|iPod/.test(ua))document.getElementById("play").style.display="none";else if(/Android/.test(ua))document.getElementById("ios").style.display="none";
+})();
+</script>
+</body></html>

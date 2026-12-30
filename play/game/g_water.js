@@ -184,7 +184,7 @@
       function frame(t){
         raf=0;if(dead||!cv.isConnected)return;t=performance.now();
         var hot=pours.length||drops.length||t<busyTill;
-        if(!hot&&(calm||still))return;                                   // покой: ничего не рисуем
+        if(!hot&&(calm||still||t>busyTill+8000))return; // покой: ничего не рисуем; без касаний вода замирает через 8 секунд и не греет телефон
         raf=requestAnimationFrame(frame);if(document.hidden||!hot&&t-last<32)return;
         var dt0=t-last,dt=Math.min(.05,dt0/1000||.016);last=t;
         tubes.forEach(function(o,i){var hl=hintPair&&hintPair[0]===i,go=i===sel?30:hl?22:0;

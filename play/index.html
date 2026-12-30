@@ -39,8 +39,8 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0E1016
    Счётчик — POST на сервер Joychest (sendBeacon), без ключей на странице. */
 (function(){
   var q=new URLSearchParams(location.search),L=(navigator.language||"en").slice(0,2).toLowerCase();
-  var i=L==="ru"?1:L==="uz"?2:0,LANG=["en","ru","uz"][i];
-  var IDS=["station","aryk","balls","lights","blocks","parking","flow","nono","merge","pairs","stack","solitaire","sudoku","bridges","water","diff","mahjong","match3","bubbles","coco"];
+  var i=L==="ru"?1:L==="uz"?2:0,LANG=["ru","uz","es","pt","id","tr","hi","fi","tl","vi"].indexOf(L)<0?"en":L==="fi"||L==="tl"?"fil":L;if(LANG==="fil"&&!/^(fil|tl)/i.test(navigator.language||""))LANG="en";
+  var IDS=["station","aryk","balls","lights","blocks","parking","flow","nono","merge","pairs","stack","solitaire","sudoku","bridges","water","diff","mahjong","match3","bubbles","coco","arrows","tiles","cblocks"];
   var g=q.get("g");if(IDS.indexOf(g)<0)g="flow";
   var d=q.get("d")||"",lv=Math.max(0,Math.min(9999,+q.get("l")||0)),t=Math.max(0,+q.get("t")||0),s=Math.min(3,Math.max(0,+q.get("s")||0));
   var r=(q.get("r")||"").replace(/[^a-z0-9]/gi,"").slice(0,16);
@@ -65,7 +65,16 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0E1016
   var TX=[["Nice! You solved it 🎉","20 smart puzzle games and a new daily puzzle every day — free and offline.","Get Joychest free"],
           ["Отлично, решено! 🎉","20 умных головоломок и новая задача дня каждый день — бесплатно и без интернета.","Скачать Joychest бесплатно"],
           ["Zo‘r, yechildi! 🎉","20 ta aqlli boshqotirma va har kuni yangi kun topshirig‘i — bepul va internetsiz.","Joychest’ni bepul yuklab olish"]][i];
-  if(r)TX[1]=[ "🎁 Install with this link — you and your friend both get 150 coins. ","🎁 По этой ссылке — по 150 монет тебе и другу. ","🎁 Shu havola orqali — senga ham, do‘stingga ham 150 tangadan. "][i]+TX[1];
+  // Остальные языки игр: приглашение читает друг, и страница говорит на его языке.
+  var MORE={es:["¡Resuelto! 🎉","Más de 20 juegos de lógica y un puzzle nuevo cada día, gratis y sin conexión.","Descargar Joychest gratis","🎁 Con este enlace, 150 monedas para ti y para tu amigo. "],
+    pt:["Resolvido! 🎉","Mais de 20 jogos de lógica e um desafio novo por dia, grátis e sem internet.","Baixar o Joychest grátis","🎁 Com este link, 150 moedas para você e para o seu amigo. "],
+    id:["Selesai! 🎉","Lebih dari 20 game teka-teki dan teka-teki baru tiap hari, gratis dan offline.","Unduh Joychest gratis","🎁 Lewat tautan ini, 150 koin untukmu dan temanmu. "],
+    tr:["Çözdün! 🎉","20’den fazla bulmaca oyunu ve her gün yeni bulmaca, ücretsiz ve çevrimdışı.","Joychest’i ücretsiz indir","🎁 Bu bağlantıyla sana da arkadaşına da 150 jeton. "],
+    hi:["हल हो गया! 🎉","20 से ज़्यादा पहेली गेम और हर दिन नई पहेली, मुफ़्त और बिना इंटरनेट।","Joychest मुफ़्त पाएँ","🎁 इस लिंक से आपको और दोस्त को 150-150 सिक्के। "],
+    fil:["Nalutas mo! 🎉","Mahigit 20 puzzle game at bagong puzzle araw-araw, libre at offline.","I-download ang Joychest nang libre","🎁 Sa link na ito, tig-150 barya kayo ng kaibigan mo. "],
+    vi:["Giải được rồi! 🎉","Hơn 20 trò chơi giải đố và câu đố mới mỗi ngày, miễn phí và không cần mạng.","Tải Joychest miễn phí","🎁 Với liên kết này, bạn và người bạn mỗi người nhận 150 xu. "]}[LANG];
+  if(MORE)TX=MORE.slice(0,3);
+  if(r)TX[1]=(MORE?MORE[3]:[ "🎁 Install with this link — you and your friend both get 150 coins. ","🎁 По этой ссылке — по 150 монет тебе и другу. ","🎁 Shu havola orqali — senga ham, do‘stingga ham 150 tangadan. "][i])+TX[1];
   document.getElementById("ct").textContent=TX[0];document.getElementById("cp").textContent=TX[1];
   var cb=document.getElementById("cb");cb.textContent=TX[2];cb.href=store;
   cb.addEventListener("click",function(){hit("web_store",{store:ios?"ios":"play"})});

@@ -244,7 +244,7 @@ if(/^(hi|fil|vi)(-|$)/.test(new URLSearchParams(location.search).get("lang")||""
    веб — postMessage родителю, десктоп — POST /bridge на локальный сервер. */
 (function(){
   if(typeof store==="undefined"||typeof store.set!=="function"||typeof meta==="undefined")return;
-  var IDS=["station","aryk","balls","lights","blocks","parking","flow","nono","merge","pairs","stack","solitaire","sudoku","snake","bridges","water","diff","word","chain","mahjong","match3","bubbles","coco","arrows"];
+  var IDS=["station","aryk","balls","lights","blocks","parking","flow","nono","merge","pairs","stack","solitaire","sudoku","snake","bridges","water","diff","word","chain","mahjong","match3","bubbles","coco","arrows","tiles","cblocks"];
   function send(o){var s=JSON.stringify(o);
     try{if(window.JoychestNative&&window.JoychestNative.post){window.JoychestNative.post(s);return}}catch(e){}
     try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.joychest){webkit.messageHandlers.joychest.postMessage(s);return}}catch(e){}
@@ -489,7 +489,7 @@ if(/^(hi|fil|vi)(-|$)/.test(new URLSearchParams(location.search).get("lang")||""
   if(document.body)mount();else document.addEventListener("DOMContentLoaded",mount);
   var raw=window.jcEv;
   window.jcEv=function(n,p){
-    try{if(n==="level_complete"&&p&&p.mode!=="level"){var my=+p.duration_s||0,d=ch-my;b.className="jcch res";b.textContent=d>0?t[1].replace("{0}",fmt(d)):d<0?t[2].replace("{0}",fmt(-d)):t[3];mount();post({type:"challenge_result",win:d>0,diff:d})}}catch(x){}
+    try{if(n==="level_complete"&&p&&p.mode!=="level"){var my=+p.duration_s||0,d=ch-my;b.className="jcch res";b.textContent=d>0?t[1].replace("{0}",fmt(d)):d<0?t[2].replace("{0}",fmt(-d)):t[3];window.jcDuelLine&&jcDuelLine(b,ch,my);mount();post({type:"challenge_result",win:d>0,diff:d})}}catch(x){}
     return raw?raw.apply(this,arguments):void 0};
 })();
 </script>
@@ -2183,7 +2183,7 @@ try{JCBG.ids.forEach(function(id){BG[id]=JCBG.svgFor(id)})}catch(e){}
    общий файл не растёт, а запуск остальных игр не замедляется. Файл регистрирует игру в GAMES_ALL
    до старта (старт ждёт DOMContentLoaded, а document.write во время разбора страницы его задерживает). */
 (function(){
-  var F={merge:"g_merge.js",pairs:"g_pairs.js",stack:"g_stack.js",solitaire:"g_solitaire.js",sudoku:"g_sudoku.js",snake:"g_snake.js",bridges:"g_bridges.js",water:"g_water.js",diff:"g_diff.js",word:"g_word.js",chain:"g_chain.js",mahjong:"g_mahjong.js",match3:"g_match3.js",bubbles:"g_bubbles.js",coco:"g_coco.js",arrows:"g_arrows.js"};
+  var F={merge:"g_merge.js",pairs:"g_pairs.js",stack:"g_stack.js",solitaire:"g_solitaire.js",sudoku:"g_sudoku.js",snake:"g_snake.js",bridges:"g_bridges.js",water:"g_water.js",diff:"g_diff.js",word:"g_word.js",chain:"g_chain.js",mahjong:"g_mahjong.js",match3:"g_match3.js",bubbles:"g_bubbles.js",coco:"g_coco.js",arrows:"g_arrows.js",tiles:"g_tiles.js",cblocks:"g_cblocks.js"};
   var g=new URLSearchParams(location.search).get("g");
   if(F[g])document.write('<script src="'+F[g]+'"><\/script>');
 })();
@@ -2461,10 +2461,242 @@ try{JCBG.ids.forEach(function(id){BG[id]=JCBG.svgFor(id)})}catch(e){}
       if(LOSS&&f.l>=3)btns.push({label:"📤 "+t(1),keep:true,onClick:function(){post({type:"share_level",g:f.g,l:f.l,lost:true})}})}
     return raw.apply(this,[html,btns].concat([].slice.call(arguments,2)))};
   function post(m){var s=JSON.stringify(m);try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.joychest)return webkit.messageHandlers.joychest.postMessage(s)}catch(x){}try{if(window.JoychestNative)return JoychestNative.post(s)}catch(x){}}
-  if(window.jcShareLevel)window.jcShareLevel=function(d){post({type:"share_level",g:d.g,l:d.l,t:d.t,s:d.s,clean:clean})};
-  if(window.jcShareDaily)window.jcShareDaily=function(d){post({type:"share_daily",g:d.g,off:d.off,d:d.d,t:d.t,s:d.s,streak:d.streak,clean:clean})};
+  if(window.jcShareLevel)window.jcShareLevel=function(d){post({type:"share_level",g:d.g,l:d.l,t:d.t,s:d.s,clean:clean,p:window.jcSplits})};
+  if(window.jcShareDaily)window.jcShareDaily=function(d){post({type:"share_daily",g:d.g,off:d.off,d:d.d,t:d.t,s:d.s,streak:d.streak,clean:clean,p:window.jcSplits})};
   // Приложение попросило открыть уровень полегче: вернулся после недели или ответил «Сложно».
   try{var q=new URLSearchParams(location.search),l=+q.get("lvl")||0;if(q.get("easier")&&l>3){store.set(key(q.get("g")),l);store.set("mid_"+q.get("g"),null)}}catch(x){}
+})();
+</script>
+<script>/* Joychest 1.0.8: карта пути (флаг level_map). Вместо номера уровня — дорога, по которой идёт Честер.
+   Открывается там, где раньше был экран игры; прежний экран с режимами — по кнопке «⋯».
+   После каждого сундука «Дальше» ведёт через карту: Честер делает шаг, и уровень начинается сам. */
+(function(){
+  if(typeof showTitle!=="function"||typeof openGame!=="function"||typeof getLevel!=="function")return;
+  var E=window.JoychestEnv,F=E&&E.features||[];if(F.indexOf("level_map")<0)return;
+  var STEP=92,CH=20,RM=false;try{RM=matchMedia("(prefers-reduced-motion: reduce)").matches||store.get("rm",!1)}catch(x){}
+  // Пять местностей по 20 уровней, по кругу: небо/земля, обочина, дорога, рисунки.
+  var LAND=[
+    {a:"#BDEB9A",b:"#8FD678",e:"#6DBD5B",r:"#FFF3D6",d:['<path d="M0 0l16-30 16 30zM4-16l12-24 12 24z" fill="#3E9B52"/><path d="M13 0h6v9h-6z" fill="#7A4B25"/>','<circle cx="12" cy="0" r="12" fill="#58B65A"/><circle cx="26" cy="3" r="9" fill="#7BCB6B"/><g fill="#FF6F91"><circle cx="8" cy="-3" r="2.4"/><circle cx="17" cy="3" r="2.4"/><circle cx="27" cy="1" r="2.4"/></g>']},
+    {a:"#9BE3F5",b:"#FFE7AE",e:"#EAC47A",r:"#FFFFFF",d:['<path d="M14 6Q12-18 20-34" stroke="#A9713B" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M20-34Q4-46-6-32 8-36 20-34 8-26 6-14 18-22 20-34 34-46 44-30 32-36 20-34 34-26 34-12 24-20 20-34z" fill="#36B26B"/>','<path d="M0 6a16 16 0 0 1 32 0z" fill="#FF5D73"/><path d="M8 6a8 16 0 0 1 16 0z" fill="#fff"/><path d="M15 6h2v14h-2z" fill="#8a5a2b"/>']},
+    {a:"#FFD9A0",b:"#F5B871",e:"#D98F4B",r:"#FFF1DC",d:['<path d="M0 12v-34h34v34z" fill="#D9A25F"/><path d="M8 12v-20a9 11 0 0 1 18 0v20z" fill="#2F6FB8"/><path d="M0-22h34v5H0z" fill="#35B8C9"/><path d="M-7 12v-42h6v42zM35 12v-42h6v42z" fill="#C98C45"/><circle cx="-4" cy="-32" r="4.5" fill="#35B8C9"/><circle cx="38" cy="-32" r="4.5" fill="#35B8C9"/>','<path d="M10 8v-28a5 5 0 0 1 10 0v28zM2-8v-6a3 3 0 0 1 6 0v3h4v6H5a3 3 0 0 1-3-3zM28-14v-6a3 3 0 0 0-6 0v3h-4v6h7a3 3 0 0 0 3-3z" fill="#4FA56A"/>']},
+    {a:"#DCEBFF",b:"#F7FBFF",e:"#B9D0EE",r:"#8FB3E3",d:['<path d="M0 0l16-30 16 30zM4-16l12-24 12 24z" fill="#4E8FA8"/><path d="M8-24l8-16 8 16-5-3-3 4-3-4z" fill="#fff"/><path d="M13 0h6v9h-6z" fill="#6B5648"/>','<circle cx="14" cy="4" r="12" fill="#fff"/><circle cx="14" cy="-13" r="8.5" fill="#fff"/><circle cx="11" cy="-15" r="1.4" fill="#223"/><circle cx="17" cy="-15" r="1.4" fill="#223"/><path d="M14-12l8 2-8 1z" fill="#FF8A3D"/><path d="M6-7q8 5 16 0" stroke="#E5484D" stroke-width="3.4" fill="none"/>']},
+    {a:"#2B2466",b:"#4A3A9C",e:"#352A7A",r:"#CFC4FF",d:['<circle cx="16" cy="-6" r="13" fill="#FF9F5A"/><ellipse cx="16" cy="-6" rx="24" ry="6" fill="none" stroke="#FFE27A" stroke-width="3.4" transform="rotate(-18 16 -6)"/>','<path d="M14-24l4 12 12 4-12 4-4 12-4-12-12-4 12-4z" fill="#FFE27A"/>']}];
+  function land(l){return LAND[Math.floor((l-1)/CH)%LAND.length]}
+  function h(n){var x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
+  function chester(){var c=window.jcChester;return c&&c.hello||''}
+  var CHEST='<svg viewBox="0 0 48 44"><path d="M5 17q0-13 13-13h12q13 0 13 13z" fill="#C4711F"/><rect x="5" y="17" width="38" height="23" rx="4" fill="#E08A2E"/><path d="M5 17h38v5H5z" fill="#FFD35A"/><rect x="19" y="14" width="10" height="13" rx="3" fill="#FFD35A"/><circle cx="24" cy="20" r="2.2" fill="#8A5A00"/></svg>';
+  var STARP="M8 .8l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 11.8l-4.3 2.4.9-4.9L1 5.9l4.9-.6z";
+  function X(l,W){return W/2+Math.sin(l*.82)*Math.min(W*.3,130)}
+  var raw=showTitle;
+  // walk — уровень, с которого Честер делает шаг; then — что открыть после шага.
+  function showMap(e,walk,then){
+    destroyCur();try{applyFlags()}catch(x){}curScreen="title";
+    var cur=getLevel(e.id),S=starsOf(e.id),from=Math.max(1,cur-60),to=Math.ceil((cur+14)/5)*5,n=to-from+1,W=Math.min(innerWidth,560),HH=n*STEP+330,dn=dailyInfo(e.id).done;
+    function Y(l){return HH-260-(l-from)*STEP}
+    var o=store.get("chest_"+e.id,0),gift={};for(var g=cur+4-o;g<=to;g+=5)gift[g]=1;
+    var bg="",road="",i,l;
+    for(var c=Math.floor((from-1)/CH);c<=Math.floor((to-1)/CH);c++){var L=LAND[c%LAND.length],y1=c*CH+CH>=to?-400:Y(c*CH+CH)-STEP/2,y0=c*CH<from?HH+400:Y(c*CH+1)+STEP/2,id="jm"+c;
+      bg+='<linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+L.a+'"/><stop offset="1" stop-color="'+L.b+'"/></linearGradient><path d="M0 '+(y1+18)+'q'+W/4+' -34 '+W/2+' 0t'+W/2+' 0V'+y0+'H0z" fill="url(#'+id+')"/>';}
+    for(l=from-1;l<=to;l++){var A=land(Math.max(1,l)),k=h(l*3.7);var side=X(l,W)>W/2?W*.03+k*W*.16:W*.76+k*W*.12,sc=.95+h(l*9.1)*.5;
+      if(l%2===0||h(l)>.6)bg+='<g transform="translate('+side.toFixed(0)+' '+(Y(l)+h(l*5.3)*30-10).toFixed(0)+') scale('+sc.toFixed(2)+')">'+A.d[h(l*2.3)>.55?1:0]+"</g>"}
+    // дорога: пройденная часть светлая, впереди пунктир
+    function path(a,b){var d="";for(var l=a;l<=b;l+=.25)d+=(d?"L":"M")+X(l,W).toFixed(1)+" "+Y(l).toFixed(1);return d}
+    road='<path d="'+path(from-1,to+1)+'" stroke="rgba(30,40,60,.16)" stroke-width="40" fill="none" stroke-linecap="round" transform="translate(0 5)"/><path d="'+path(from-1,to+1)+'" stroke="rgba(255,255,255,.55)" stroke-width="34" fill="none" stroke-linecap="round"/><path d="'+path(from-1,cur)+'" stroke="#FFD35A" stroke-width="24" fill="none" stroke-linecap="round"/><path d="'+path(cur,to+1)+'" stroke="rgba(60,70,110,.3)" stroke-width="5" stroke-dasharray="2 15" fill="none" stroke-linecap="round"/>';
+    var nodes="";
+    for(l=from;l<=to;l++){var st=l<cur?"dn":l===cur?"cr":"ft",hard=isHard(l),s="";if(l<cur)for(i=1;i<=3;i++)s+='<svg viewBox="0 0 16 15"><path d="'+STARP+'" fill="'+(i<=(S[l]||0)?"#FFB800":"#fff9")+'"/></svg>';
+      nodes+='<button class="jmn '+st+(hard?" hd":"")+'" data-l="'+l+'" style="left:'+X(l,W).toFixed(0)+"px;top:"+Y(l)+'px"'+(l>cur?' tabindex="-1" aria-disabled="true"':"")+' aria-label="'+T("level",l)+(l<cur?" "+(S[l]||0)+"/3":"")+'"><b>'+l+"</b>"+(hard?'<em>🔥</em>':"")+(s?'<span>'+s+"</span>":"")+"</button>"+(gift[l]?'<i class="jmg" style="left:'+(X(l,W)+(X(l,W)>W/2?-54:54)).toFixed(0)+"px;top:"+Y(l)+'px">'+CHEST+"</i>":"")}
+    var A0=land(cur);document.body.classList.add("jm-on");
+    app.innerHTML='<div class="screen jm"><div class="jm-s"><div class="jm-w" style="width:'+W+"px;height:"+HH+'px"><svg class="jm-b" width="'+W+'" height="'+HH+'" viewBox="0 0 '+W+" "+HH+'">'+bg+road+"</svg>"+nodes+'<div class="jm-c">'+chester()+'</div></div></div><div class="hud"><button class="ib" data-a="back" aria-label="'+T("home")+'"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" stroke="#1d2433" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="pill jm-t">'+T(e.id+"_t")+'</div><div class="pill coins">'+STAR(!0).replace("<svg",'<svg width="20" height="20"')+"<b>"+totalStars(e.id)+'</b></div></div><div class="jm-f"><button class="btn go" data-a="play">▶ '+T("level",cur)+'</button><div class="jm-r"><button class="btn" data-a="daily">📅 '+T("daily")+(dn?" ✓":"")+'</button><button class="btn jm-m" data-a="more" aria-label="'+T("settings")+'">⋯</button></div></div></div>';
+    var root=app.firstElementChild,sc2=root.querySelector(".jm-s"),ch=root.querySelector(".jm-c"),q=function(a){return root.querySelector('[data-a="'+a+'"]')},gone=false;
+    root.style.background=A0.b;
+    function off(){gone=true;document.body.classList.remove("jm-on")}
+    function stand(l){ch.style.left=X(l,W)+"px";ch.style.top=Y(l)-30+"px"}
+    function see(l,sm){var y=Y(l)-sc2.clientHeight*.56;try{sc2.scrollTo({top:y,behavior:sm&&!RM?"smooth":"auto"})}catch(x){sc2.scrollTop=y}}
+    function play(l){off();sfx("tap");window.jcEv&&jcEv("map_play",{game:e.id,level:l,replay:l<cur});rawOpen(e,l)}
+    q("back").onclick=function(){off();sfx("tap");showHub()};q("play").onclick=function(){play(cur)};q("daily").onclick=function(){off();sfx("tap");rawOpen(e,0,1)};q("more").onclick=function(){off();sfx("tap");raw(e)};
+    root.querySelector(".jm-w").onclick=function(ev){var b=ev.target.closest&&ev.target.closest(".jmn");if(!b||then)return;var l=+b.dataset.l;if(l>cur){b.classList.remove("no");void b.offsetWidth;b.classList.add("no");sfx("err");return}play(l)};
+    if(walk&&!RM){ch.style.transition="none";stand(walk);see(walk);void ch.offsetWidth;ch.style.transition="";setTimeout(function(){if(gone)return;ch.classList.add("hop");stand(cur);see(cur,1);sfx("star",1)},350)}else{stand(cur);see(cur)}
+    if(then){root.classList.add("jm-go");setTimeout(function(){if(!gone&&app.contains(root)){off();then()}},RM?500:1500)}
+    if(!walk){window.jcEv&&jcEv("map_open",{game:e.id,level:cur})}
+  }
+  showTitle=function(e){return showMap(e)};
+  // Возврат с прежнего экрана: «назад» ведёт на карту, а не из игры.
+  var rawHub=showHub;showHub=function(){var t=document.querySelector(".title");if(t&&t.__map){var g=t.__map;t.__map=null;return showMap(g)}return rawHub.apply(this,arguments)};
+  var raw0=raw;raw=function(e){raw0(e);var t=document.querySelector(".title");if(t)t.__map=e;var b=document.querySelector('.hud [data-a="back"]');if(b)b.onclick=function(){showMap(e)};
+    // В приложении кнопки «назад» в игре нет: на карту возвращает эта.
+    var m=document.createElement("button");m.className="btn jm-x";m.innerHTML="🗺️";m.setAttribute("aria-label",T("level",getLevel(e.id)));m.onclick=function(){sfx("tap");showMap(e)};var bar=document.querySelector(".tmeta");bar&&bar.insertBefore(m,bar.firstChild)};
+  var rawOpen=openGame,chest=null,ev=window.jcEv;
+  window.jcEv=function(k,p){if(k==="level_complete"&&p&&p.mode==="level"){var g=p.game,l=p.level;setTimeout(function(){if(store.get("chest_"+g,0)===0&&getLevel(g)===l+1)chest={g:g,l:l}},0)}else if(k==="level_start")chest=null;return ev?ev.apply(this,arguments):undefined};
+  openGame=function(e,l,d){var c=chest,a=arguments,me=this;chest=null;document.body.classList.remove("jm-on");
+    if(c&&!d&&!window.jcMode&&c.g===e.id&&(l||getLevel(e.id))===c.l+1)return showMap(e,c.l,function(){rawOpen.apply(me,a)});
+    return rawOpen.apply(this,a)};
+  var css=document.createElement("style");css.textContent=[
+".jm{position:fixed;inset:0;padding:0!important;max-width:none!important;overflow:hidden}.jm-s{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none}.jm-s::-webkit-scrollbar{display:none}",
+".jm-w{position:relative;margin:0 auto}.jm-b{position:absolute;left:0;top:0;overflow:visible}",
+".jm .hud{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 8px;z-index:5;max-width:560px;margin:0 auto;width:100%;box-sizing:border-box}.jm-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+".jmn{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;border:0;font:inherit;color:#fff;cursor:pointer;padding:0;z-index:2}.jmn b{font-size:20px;font-weight:900;line-height:54px}",
+".jmn.dn{background:#34C25B;box-shadow:inset 0 0 0 4px #ffffffb0,0 5px 0 #1F8F3E,0 8px 10px #0003}.jmn.ft{background:#C9D1E3;color:#6B7690;box-shadow:inset 0 0 0 4px #ffffff90,0 5px 0 #A3AEC6}.jmn.ft.hd{background:#F3C3B4;color:#A2523A;box-shadow:inset 0 0 0 4px #ffffff90,0 5px 0 #D59A86}",
+".jmn.cr{width:74px;height:74px;margin:-37px 0 0 -37px;background:#FF8A1F;box-shadow:inset 0 0 0 5px #fff,0 6px 0 #C75F00,0 0 0 9px #ffffff70,0 10px 14px #0004}.jmn.cr b{font-size:26px;line-height:80px}.jmn em{position:absolute;right:-7px;top:-9px;font-style:normal;font-size:19px}",
+".jmn span{position:absolute;left:50%;bottom:-17px;transform:translateX(-50%);display:flex;gap:1px;background:#ffffffd9;border-radius:9px;padding:2px 5px}.jmn span svg{width:13px;height:13px}.jmn span path{stroke:#D9A000;stroke-width:.6}.jmn.no{animation:jmN .3s}@keyframes jmN{30%{transform:translateX(-5px)}70%{transform:translateX(5px)}}",
+".jmg{position:absolute;width:46px;height:42px;margin:-24px 0 0 -23px;z-index:2;filter:drop-shadow(0 4px 3px #0003)}.jmg svg{width:100%;height:100%}",
+".jm-c{position:absolute;width:62px;height:60px;margin:-58px 0 0 -31px;z-index:3;pointer-events:none;transition:left .9s ease-in-out,top .9s ease-in-out}.jm-c svg{width:100%;height:100%;animation:jmB 1.4s ease-in-out infinite;transform-origin:50% 100%;display:block}.jm-c.hop svg{animation:jmH .3s ease-in-out 3,jmB 1.4s ease-in-out .9s infinite}@keyframes jmB{50%{transform:scale(1.04,.95)}}@keyframes jmH{50%{transform:translateY(-22px)}}",
+".jm-f{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:28px 16px calc(16px + env(safe-area-inset-bottom,0px));max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:11px}.jm-f .btn{width:100%;margin:0;justify-content:center}.jm-r{display:flex;gap:10px}.jm-r .btn{flex:1;min-width:0}.jm-r .jm-m{flex:0 0 62px;font-size:24px;line-height:1}",
+".jm-x{flex:none;width:52px;height:44px;padding:0!important;font-size:22px;margin:0!important}",
+".jm .hud .jc-chester,.jm-c .jc-chester{width:100%;height:100%}.jm-go .jm-f,.jm-go .hud{visibility:hidden}@media (prefers-reduced-motion:reduce){.jm-c svg{animation:none}.jm-c{transition:none}}"].join("");document.head.appendChild(css);
+  // Экран уже открыт (приложение попросило «Все уровни») — перерисовываем его картой.
+  try{var g0=new URLSearchParams(location.search).get("g");if(curScreen==="title"&&g0){var G0=GAMES_ALL.find(function(x){return x.id===g0});G0&&showMap(G0)}}catch(x){}
+  window.jcShowMap=showMap;
+})();
+</script>
+<script>/* Joychest 1.0.8: «Невозможный уровень» месяца (флаг month_boss, ?duel=УРОВЕНЬ&boss=ГГГГ-ММ).
+   Пять труднейших уровней одной игры подряд, у всех одинаковые. Без подсказок и роликов; проиграл — с начала.
+   Время идёт без остановки. Итог (`boss_done`) приложение отправляет в зал славы. */
+(function(){
+  if(typeof openGame!=="function"||!window.jcModeWin||!window.jcDuel)return;
+  var N=5,bm=new URLSearchParams(location.search).get("boss");if(!/^\d{4}-\d\d$/.test(bm||""))return;
+  var TX={en:["Impossible level","Done! You are in the Hall of Fame","Your time: {0}","From the start","Home"],ru:["Невозможный уровень","Пройден! Вы в зале славы","Ваше время: {0}","С начала","На главную"],uz:["Imkonsiz daraja","O‘tdingiz! Siz shon-shuhrat zalidasiz","Vaqtingiz: {0}","Boshidan","Bosh sahifa"],es:["Nivel imposible","¡Superado! Estás en el Salón de la Fama","Tu tiempo: {0}","Desde el principio","Inicio"],pt:["Fase impossível","Conseguiu! Você está no Hall da Fama","Seu tempo: {0}","Do começo","Início"],id:["Level mustahil","Berhasil! Kamu masuk Aula Juara","Waktumu: {0}","Dari awal","Beranda"],tr:["İmkânsız seviye","Başardın! Şöhretler Salonu’ndasın","Süren: {0}","Baştan","Ana sayfa"],de:["Unmögliches Level","Geschafft! Du bist in der Ruhmeshalle","Deine Zeit: {0}","Von vorn","Start"],fr:["Niveau impossible","Réussi ! Vous voilà au Panthéon","Votre temps : {0}","Depuis le début","Accueil"],it:["Livello impossibile","Superato! Sei nella Hall of Fame","Il tuo tempo: {0}","Dall’inizio","Home"],nl:["Onmogelijk level","Gehaald! Je staat in de eregalerij","Jouw tijd: {0}","Opnieuw beginnen","Start"],pl:["Niemożliwy poziom","Udało się! Jesteś w Galerii Sław","Twój czas: {0}","Od początku","Start"],hi:["नामुमकिन लेवल","पूरा हुआ! आप हॉल ऑफ़ फ़ेम में हैं","आपका समय: {0}","शुरू से","होम"],fil:["Imposibleng level","Nagawa mo! Nasa Hall of Fame ka na","Oras mo: {0}","Mula sa simula","Home"],vi:["Màn bất khả thi","Hoàn thành! Bạn đã vào Sảnh Danh Vọng","Thời gian: {0}","Từ đầu","Trang chủ"]};
+  function t(i,v){return (TX[LANG]||TX.en)[i].replace("{0}",v)}
+  function on(){return window.jcMode&&jcMode.kind==="boss"}
+  function lvl(m){return m.base+8*m.n}
+  function clock(ms){var s=Math.round(ms/1e3),h=Math.floor(s/3600);return (h?h+":"+("0"+Math.floor(s/60)%60).slice(-2):Math.floor(s/60))+":"+("0"+s%60).slice(-2)}
+  var data=window.jcModeData,label=window.jcModeLabel,win=window.jcModeWin,ev=window.jcEv;
+  window.jcModeData=function(g,l){return on()?levelData(g,lvl(jcMode)):data.apply(this,arguments)};
+  window.jcModeLabel=function(){return on()?"👑 "+(jcMode.n+1)+"/"+N:label.apply(this,arguments)};
+  function start(e,base){store.set("mid_m_"+e.id,null);window.jcMode={kind:"boss",game:e.id,base:base,n:0,level:base,seed:0,t0:Date.now(),dead:false};document.body.classList.add("jc-boss");
+    ev&&ev("mode_start",{game:e.id,mode:"boss",month:bm});openGame(e,base)}
+  window.jcDuel=function(e,l){start(e,l)};
+  window.jcModeWin=function(e,l,stars,ms){
+    if(!on())return win.apply(this,arguments);
+    var m=jcMode;m.n++;sfx("win");buzz([30,40,60]);
+    if(m.n<N){setTimeout(function(){window.jcMode===m&&openGame(e,lvl(m))},700);return}
+    var all=Date.now()-m.t0;ev&&ev("boss_done",{game:e.id,month:bm,seconds:Math.round(all/1e3)});
+    typeof confetti==="function"&&confetti();
+    setTimeout(function(){closeOverlays();overlay('<div class="big">👑</div><h2>'+t(1)+'</h2><div class="streak">⏱ '+t(2,clock(all))+"</div>",[{label:t(4),cls:"go",onClick:function(){window.jcMode=null;showHub()}}])},500)};
+  // Проиграл — следующий заход с первого уровня: и «Ещё раз» из окна, и кнопка «Заново».
+  window.jcEv=function(k,p){if(k==="level_fail"&&on()){ev&&ev("boss_fail",{game:jcMode.game,month:bm,n:jcMode.n+1});jcMode.dead=true}return ev?ev.apply(this,arguments):undefined};
+  var raw=openGame;openGame=function(e,l,d){if(on()&&jcMode.dead){var b=jcMode.base;return start(e,b)}return raw.apply(this,arguments)};
+  var css=document.createElement("style");css.textContent='body.jc-boss [data-id="hint"],body.jc-boss .panel .ad,body.jc-boss .hud .coins{display:none!important}';document.head.appendChild(css);
+})();
+</script>
+<script>/* Joychest 1.0.8: три спокойные мелодии (флаг calm_music). Файлов нет: мелодию играет сам телефон — мягкие
+   аккорды и редкие ноты по кругу. По умолчанию тихо; выбирают на паузе. Вместе со звуком игры выключается,
+   на рекламе и в свёрнутом приложении молчит. */
+(function(){
+  var F=window.JoychestEnv&&JoychestEnv.features||[];if(F.indexOf("calm_music")<0||typeof overlay!=="function"||typeof store==="undefined")return;
+  var TX={en:"Music",ru:"Музыка",uz:"Musiqa",es:"Música",pt:"Música",id:"Musik",tr:"Müzik",de:"Musik",fr:"Musique",it:"Musica",nl:"Muziek",pl:"Muzyka",hi:"संगीत",fil:"Musika",vi:"Nhạc"};
+  var OFF={en:"Off",ru:"Нет",uz:"Yo‘q",es:"No",pt:"Não",id:"Mati",tr:"Kapalı",de:"Aus",fr:"Non",it:"No",nl:"Uit",pl:"Brak",hi:"बंद",fil:"Off",vi:"Tắt"};
+  // bar — длина такта, chords — полутона от основы, scale — ноты мелодии, wave — тембр.
+  var TUNES=[
+    {i:"🌿",root:196,bar:4.8,chords:[[0,7,16],[9,16,24],[5,12,21],[7,14,23]],scale:[12,14,16,19,21,24],wave:"sine",dens:.55},
+    {i:"🌙",root:174.6,bar:6,chords:[[0,7,15],[8,15,24],[3,10,19],[10,17,26]],scale:[12,15,17,19,22,24],wave:"triangle",dens:.38},
+    {i:"☕",root:220,bar:4,chords:[[0,4,11],[9,12,19],[2,9,17],[7,11,17]],scale:[12,14,16,19,23,24],wave:"sine",dens:.7}];
+  var cur=store.get("jc_music",0)|0,ctx=null,out=null,next=0,n=0,tm=0,seed=7;
+  function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  function quiet(){var m=false;try{m=muted||adMute||pgPaused}catch(x){}return !cur||m||document.hidden}
+  function note(f,t,d,v,w){var o=ctx.createOscillator(),g=ctx.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.9,d*.3));g.gain.exponentialRampToValueAtTime(.0004,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05)}
+  function pluck(f,t,v,w){var o=ctx.createOscillator(),g=ctx.createGain();o.type=w;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.0004,t+1.9);o.connect(g);g.connect(out);o.start(t);o.stop(t+2)}
+  function hz(r,s){return r*Math.pow(2,s/12)}
+  function bar(){var S=TUNES[cur-1],c=S.chords[n%4],t=next;
+    c.forEach(function(s,k){note(hz(S.root/2,s),t+k*.12,S.bar*1.15,.034,"sine")});
+    var last=-1;for(var k=0;k<8;k++)if(rnd()<S.dens*(k%2?.55:1)){var i=Math.floor(rnd()*S.scale.length);if(i===last)i=(i+1)%S.scale.length;last=i;pluck(hz(S.root,S.scale[i]),t+k*S.bar/8+rnd()*.03,.026+rnd()*.012,S.wave)}
+    next+=S.bar;n++}
+  function tick(){if(quiet()){if(ctx&&ctx.state==="running")ctx.suspend();return}
+    if(!ctx){var A=window.AudioContext||window.webkitAudioContext;if(!A)return;ctx=new A();out=ctx.createGain();out.gain.value=.9;var lp=ctx.createBiquadFilter();lp.type="lowpass";lp.frequency.value=1800;out.connect(lp);lp.connect(ctx.destination)}
+    if(ctx.state==="suspended"){ctx.resume();if(next<ctx.currentTime)next=ctx.currentTime+.1;return}
+    if(next<ctx.currentTime)next=ctx.currentTime+.1;if(next-ctx.currentTime<1.6)bar()}
+  function run(){clearInterval(tm);tm=0;if(cur)tm=setInterval(tick,600);else if(ctx){ctx.close();ctx=null}}
+  function pick(i,box){cur=i;store.set("jc_music",i);if(ctx){ctx.close();ctx=null}next=0;n=0;seed=7+i;window.jcEv&&jcEv("music_pick",{tune:i});run();tick();draw(box)}
+  function draw(box){box.innerHTML="<span></span>";box.firstChild.textContent="♪ "+(TX[LANG]||TX.en);
+    [0,1,2,3].forEach(function(i){var b=document.createElement("button");b.type="button";b.textContent=i?TUNES[i-1].i:(OFF[LANG]||OFF.en);b.className=i===cur?"on":"";b.setAttribute("aria-pressed",i===cur);b.setAttribute("aria-label",(TX[LANG]||TX.en)+" "+(i||(OFF[LANG]||OFF.en)));b.onclick=function(){pick(i,box)};box.appendChild(b)})}
+  var raw=overlay;
+  overlay=function(){var el=raw.apply(this,arguments);try{var p=el&&el.querySelector(".panel"),h=p&&p.querySelector("h2");
+    if(h&&h.textContent===T("pause")){var box=document.createElement("div");box.className="jcmu";draw(box);p.insertBefore(box,p.querySelector(".pbtns"))}}catch(x){}return el};
+  // Браузер разрешает звук только после касания.
+  addEventListener("pointerdown",function(){cur&&!tm&&run()},{passive:true});
+  document.addEventListener("visibilitychange",function(){if(document.hidden&&ctx)ctx.suspend()});
+  var css=document.createElement("style");css.textContent=".jcmu{display:flex;align-items:center;gap:8px;margin:10px 0 0;padding:7px 8px 7px 14px;border-radius:16px;background:#ecfdf5;color:#065f46;font-weight:800;font-size:14.5px}.jcmu span{flex:1;text-align:left;white-space:nowrap}.jcmu button{flex:none;min-width:44px;height:40px;border:0;border-radius:12px;background:#d1fae5;font:inherit;color:inherit;font-size:17px;padding:0 8px;cursor:pointer}.jcmu button:nth-of-type(1){font-size:13px}.jcmu button.on{background:#10b981;color:#fff}@media (max-height:620px){.panel.jcz:has(.jcmu) .jcz-sky{height:96px}.panel.jcz:has(.jcmu) .jcz-sky .jc-chester{width:76px;height:76px;margin-left:-38px}}@media (max-width:350px){.jcmu{gap:5px;padding-left:9px;font-size:13px}.jcmu button{min-width:38px;padding:0 5px}}";document.head.appendChild(css);
+  window.__jcMusic={state:function(){return [cur,ctx&&ctx.state,n]}};
+})();
+</script>
+<script>/* Joychest 1.0.8: вызов друга подробнее (флаг duel_splits). Касания уровня делим на четверти: время каждой уходит
+   в ссылку (p=12.25.40), а у того, кто принял вызов, видно, где кто вырвался вперёд, и что об этом думает Честер. */
+(function(){
+  var E=window.JoychestEnv,F=E&&E.features||[];if(F.indexOf("duel_splits")<0)return;
+  var T0=0,log=[],ev=window.jcEv,q=new URLSearchParams(location.search);
+  addEventListener("pointerdown",function(e){if(T0&&e.target&&e.target.closest&&e.target.closest(".stage"))log.push((Date.now()-T0)/1e3)},{capture:true,passive:true});
+  // Пауза и реклама в отрезки не входят: доли касаний переносим на чистое время уровня.
+  function cut(total){if(log.length<8)return "";var all=(Date.now()-T0)/1e3||1;return [.25,.5,.75].map(function(k){return Math.max(1,Math.min(total,Math.round(log[Math.floor(log.length*k)]/all*total)))}).join(".")}
+  window.jcEv=function(n,p){if(n==="level_start"){T0=Date.now();log=[]}else if(n==="level_complete"&&p)window.jcSplits=cut(+p.duration_s||1);return ev?ev.apply(this,arguments):undefined};
+  var TX={ru:["Ты вырвался вперёд","Друг вырвался вперёд",["с самого начала","после первой четверти","с середины","в самом конце"]],
+    en:["You pulled ahead","Your friend pulled ahead",["from the very start","after the first quarter","halfway through","right at the end"]],
+    uz:["Siz oldinga o‘tdingiz","Do‘stingiz oldinga o‘tdi",["boshidanoq","birinchi chorakdan keyin","o‘rtasida","eng oxirida"]],
+    es:["Te adelantaste","Tu amigo se adelantó",["desde el principio","tras el primer cuarto","a la mitad","justo al final"]],
+    pt:["Você passou à frente","Seu amigo passou à frente",["desde o começo","depois do primeiro quarto","na metade","bem no final"]],
+    id:["Kamu unggul","Temanmu unggul",["sejak awal","setelah seperempat pertama","di tengah","di akhir"]],
+    tr:["Öne geçtin","Arkadaşın öne geçti",["en baştan","ilk çeyrekten sonra","yarı yolda","tam sonunda"]],
+    hi:["आप आगे निकले","दोस्त आगे निकला",["शुरू से ही","पहली चौथाई के बाद","बीच में","बिल्कुल आख़िर में"]],
+    fil:["Nauna ka","Nauna ang kaibigan mo",["mula sa simula","pagkatapos ng unang quarter","sa kalagitnaan","sa dulo mismo"]],
+    vi:["Bạn vượt lên","Bạn của bạn vượt lên",["ngay từ đầu","sau một phần tư đầu","ở giữa chừng","ngay cuối màn"]]};
+  window.jcDuelLine=function(b,friend,mine){
+    var t=TX[(q.get("lang")||"en").split("-")[0]]||TX.en,fs=(q.get("chp")||"").split(".").map(Number),ms=(window.jcSplits||"").split(".").map(Number),text=b.textContent,line="";
+    if(friend!==mine&&fs.length===3&&ms.length===3&&fs.every(Boolean)&&ms.every(Boolean)){
+      // Последняя отметка, где впереди был тот, кто проиграл: после неё победитель уже не отдавал первенства.
+      var won=mine<friend,k=-1;for(var i=0;i<3;i++)if(won?ms[i]>=fs[i]:fs[i]>=ms[i])k=i;
+      line=t[won?0:1]+": "+t[2][k+1]}
+    var C=window.jcChester||{};b.classList.add("duo");b.innerHTML='<i class="jcch-c">'+(mine<=friend?C.win||"":C.hello||"")+'</i><span></span>';
+    var o=b.lastChild;o.textContent=text;if(line){var m=document.createElement("small");m.textContent=line;o.appendChild(m)}};
+  var css=document.createElement("style");css.textContent=".jcch.duo{display:flex;align-items:center;gap:10px;white-space:normal;width:max-content;max-width:min(92vw,400px);box-sizing:border-box;border-radius:22px;text-align:left;line-height:1.25;padding:8px 16px 8px 8px}.jcch.duo small{display:block;margin-top:3px;font-size:13px;font-weight:600;opacity:.85}.jcch.duo .jcch-c{flex:none;width:48px;height:48px}.jcch.duo svg{width:48px;height:48px;display:block;margin:0}";document.head.appendChild(css);
+})();
+</script>
+<script>/* Joychest 1.0.8: «Помоги с ходом» (флаг help_move). На паузе и когда кончились монеты — кнопка: положение на поле уходит
+   другу ссылкой, он делает один ход и отправляет обратно. Поле в копилку игры кладёт приложение до её запуска
+   (HelpMove.kt); здесь — кнопка, перехват хода и подписи. */
+(function(){
+  var E=window.JoychestEnv,F=E&&E.features||[],H=E&&E.help;if(F.indexOf("help_move")<0&&!H||typeof overlay!=="function"||typeof store==="undefined")return;
+  // Игры, где ход — решение, а не реакция, и поле целиком лежит в сохранении.
+  var OK="station aryk balls lights blocks parking flow nono water bridges sudoku mahjong tiles cblocks arrows solitaire".split(" ");
+  var TX={ru:["Попросить друга о ходе","Отправить этот ход?","Друг увидит поле с твоим ходом","Отправить","Другой ход","Ход отправлен!","Доиграть самому","Меню","Сделай один ход за друга","Ход друга"],
+    en:["Ask a friend for a move","Send this move?","Your friend will see the board with your move","Send","Another move","Move sent!","Finish it myself","Menu","Make one move for your friend","Friend’s move"],
+    uz:["Do‘stdan yurish so‘rash","Shu yurish yuborilsinmi?","Do‘stingiz maydonni yurishingiz bilan ko‘radi","Yuborish","Boshqa yurish","Yurish yuborildi!","O‘zim tugataman","Menyu","Do‘stingiz uchun bitta yuring","Do‘st yurishi"],
+    es:["Pedir una jugada a un amigo","¿Enviar esta jugada?","Tu amigo verá el tablero con tu jugada","Enviar","Otra jugada","¡Jugada enviada!","Terminarlo yo","Menú","Haz una jugada por tu amigo","Jugada de tu amigo"],
+    pt:["Pedir uma jogada a um amigo","Enviar esta jogada?","Seu amigo verá o tabuleiro com a sua jogada","Enviar","Outra jogada","Jogada enviada!","Terminar eu mesmo","Menu","Faça uma jogada pelo seu amigo","Jogada do amigo"],
+    id:["Minta langkah dari teman","Kirim langkah ini?","Temanmu akan melihat papan dengan langkahmu","Kirim","Langkah lain","Langkah terkirim!","Selesaikan sendiri","Menu","Buat satu langkah untuk temanmu","Langkah teman"],
+    tr:["Arkadaştan hamle iste","Bu hamle gönderilsin mi?","Arkadaşın tahtayı senin hamlenle görecek","Gönder","Başka hamle","Hamle gönderildi!","Kendim bitireyim","Menü","Arkadaşın için bir hamle yap","Arkadaşının hamlesi"],
+    hi:["दोस्त से एक चाल माँगें","यह चाल भेजें?","दोस्त को आपकी चाल के साथ बोर्ड दिखेगा","भेजें","दूसरी चाल","चाल भेज दी!","मैं ख़ुद पूरा करूँ","मेन्यू","दोस्त के लिए एक चाल चलें","दोस्त की चाल"],
+    fil:["Humingi ng tira sa kaibigan","Ipadala ang tirang ito?","Makikita ng kaibigan mo ang board na may tira mo","Ipadala","Ibang tira","Naipadala ang tira!","Ako na ang tatapos","Menu","Gumawa ng isang tira para sa kaibigan","Tira ng kaibigan"],
+    vi:["Nhờ bạn đi một nước","Gửi nước đi này?","Bạn của bạn sẽ thấy bàn chơi với nước đi của bạn","Gửi","Nước khác","Đã gửi nước đi!","Tự chơi nốt","Menu","Đi giúp bạn một nước","Nước đi của bạn bè"]};
+  function t(i){return (TX[LANG]||TX.en)[i]}
+  function post(m){var x=JSON.stringify(m);try{if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.joychest)return webkit.messageHandlers.joychest.postMessage(x)}catch(e){}try{if(window.JoychestNative)return JoychestNative.post(x)}catch(e){}}
+  function pill(text){var b=document.createElement("div");b.className="jchp";b.textContent=text;document.body.appendChild(b);return b}
+  var css=document.createElement("style");css.textContent=".jchp{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat,env(safe-area-inset-top,0px)) + 104px);z-index:40;background:#0E1016;color:#fff;font:800 14px/1.25 system-ui,sans-serif;padding:9px 16px;border-radius:999px;box-shadow:0 6px 18px #0004;max-width:88vw;text-align:center;pointer-events:none}.jchb{display:block;width:100%;margin:10px 0 0;padding:12px 14px;border:0;border-radius:16px;background:#e0ecff;color:#1d4ed8;font:800 15px/1.2 inherit;font-family:inherit;cursor:pointer}";document.head.appendChild(css);
+  if(H&&H.role==="helper"){
+    var K="mid_m_"+H.g,base,armed=false,busy=false,sent=false,down=false,set0=store.set,p0=pill("🤝 "+t(8)+(H.name?": "+H.name:""));
+    addEventListener("pointerdown",function(){if(base===undefined)base=now();armed=true;down=true},{capture:true,passive:true});
+    ["pointerup","pointercancel"].forEach(function(n){addEventListener(n,function(){down=false},{capture:true,passive:true})});
+    // «Соедини цвета» сохраняет и начатую линию в одну-две клетки: это ещё не ход.
+    function sig(x){if(!x)return "";var o=JSON.parse(x);return H.g==="flow"&&o.p?JSON.stringify(o.p.map(function(l){return l.length<3?[]:l})):x}
+    function now(){var m=store.get(K,null);return m&&m.s?JSON.stringify(m.s):""}
+    store.set=function(k,v){set0.apply(store,arguments);
+      if(k!==K||!armed||busy||sent||!v||!v.s||sig(JSON.stringify(v.s))===sig(base))return;
+      busy=true;setTimeout(ask,650)};
+    function ask(){if(down)return void setTimeout(ask,250);var s=now();if(!s||sig(s)===sig(base)){busy=false;return}
+      overlay('<div class="big">🤝</div><h2>'+t(1)+"</h2><p>"+t(2)+"</p>",[
+        {label:t(3),cls:"go",onClick:function(){sent=true;p0.remove();post({type:"help_move",code:H.code,s:s});window.jcEv&&jcEv("help_sent",{game:H.g,level:H.l});
+          overlay('<div class="big">✅</div><h2>'+t(5)+"</h2>",[{label:t(7),cls:"go",onClick:function(){post({type:"close"})}},{label:t(6)}])}},
+        {label:t(4),onClick:function(){set0.call(store,K,base?{lv:H.l,d:0,k:"duel0.0",t:0,s:JSON.parse(base)}:null);armed=false;busy=false;var g=GAMES_ALL.find(function(x){return x.id===H.g});g&&openGame(g,H.l)}}])}
+    return}
+  if(H&&H.role==="asker"){var a=pill("🤝 "+t(9)+(H.name?": "+H.name:""));setTimeout(function(){a.remove()},4200)}
+  if(F.indexOf("help_move")<0)return;
+  var c=null,ev=window.jcEv;
+  window.jcEv=function(n,p){if(n==="level_start")c=p&&p.mode==="level"?{g:p.game,l:p.level}:null;return ev?ev.apply(this,arguments):undefined};
+  // Уровень мог начаться до этого скрипта: приложение открывает игру сразу на нём.
+  try{var q=new URLSearchParams(location.search);if(curScreen==="game"&&!window.jcMode&&!q.get("daily"))c={g:q.get("g"),l:+q.get("lvl")||getLevel(q.get("g"))}}catch(x){}
+  var raw=overlay;
+  overlay=function(){var el=raw.apply(this,arguments);try{var p=el.querySelector(".panel"),h=p.querySelector("h2"),x=h&&h.textContent;
+    if(c&&c.l>5&&store.get("jc_easier_"+c.g,0)!==c.l&&!window.jcMode&&OK.indexOf(c.g)>=0&&(x===T("pause")||x===T("coins_low"))){
+      var b=document.createElement("button");b.type="button";b.className="jchb";b.textContent="🤝 "+t(0);
+      b.onclick=function(){var m=store.get("mid_"+c.g,null);sfx("tap");b.disabled=true;setTimeout(function(){b.disabled=false},4000);post({type:"help_ask",g:c.g,l:c.l,s:m&&m.lv===c.l&&m.s?JSON.stringify(m.s):""});window.jcEv&&jcEv("help_ask",{game:c.g,level:c.l,place:x===T("pause")?"pause":"coins"})};
+      p.insertBefore(b,p.querySelector(".pbtns"))}}catch(e){}return el};
 })();
 </script>
 </body>
