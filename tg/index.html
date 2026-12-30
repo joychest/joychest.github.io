@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Joychest</title>
+<meta property="og:title" content="Joychest — daily puzzle in Telegram">
+<meta property="og:description" content="One daily puzzle for everyone. Play right in Telegram, no install.">
+<meta property="og:image" content="https://joychest.github.io/og.png">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--ink:#0E1016;--bg:#F3F5FA;--card:#fff;--mut:#5b6170;--y:#FFC533;--b:#2457E6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+main{max-width:520px;margin:0 auto;padding:calc(14px + var(--st,0px)) 14px calc(24px + var(--sb,0px))}
+header{display:flex;align-items:center;justify-content:space-between;margin:0 4px 12px}
+header b{font-size:24px;letter-spacing:-.5px}
+.st{background:var(--card);border-radius:99px;padding:7px 14px;font-weight:800;font-size:16px}
+.hero{position:relative;background:var(--y);border-radius:28px;padding:18px;overflow:hidden;min-height:214px}
+.num{display:inline-block;background:var(--ink);color:#fff;border-radius:99px;padding:6px 13px;font-weight:800;font-size:14px}
+.hero h1{font-size:29px;line-height:1.1;margin:14px 0 6px;max-width:62%;letter-spacing:-.5px;overflow-wrap:anywhere}
+.hero p{margin:0 0 16px;font-size:15px;line-height:1.35;max-width:58%;min-height:62px}
+.hero .jc-chester{position:absolute;right:8px;top:14px;width:37%;max-width:170px;pointer-events:none}
+.res{font-size:24px;font-weight:800;margin:0 0 14px}
+.btn{display:block;width:100%;text-align:center;background:var(--ink);color:#fff;font-weight:800;font-size:18px;padding:15px;border-radius:18px;position:relative}
+.btn+.btn{margin-top:9px}.btn.alt{background:rgba(255,255,255,.65);color:var(--ink)}.btn:active,.g:active{transform:scale(.97)}
+.fr{background:var(--ink);color:#fff;border-radius:22px;padding:14px 16px;margin:0 0 12px;font-weight:700;font-size:16px;line-height:1.35}
+.sec{background:var(--card);border-radius:26px;padding:16px;margin-top:14px}
+.sec h2{font-size:19px;margin:0 0 2px}.sec>p{margin:0 0 14px;color:var(--mut);font-size:14px;line-height:1.35}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}
+.g{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;line-height:1.15;font-weight:700;min-width:0;text-align:center}
+.g i{position:relative;display:block;width:100%;max-width:70px;aspect-ratio:1}.g svg{width:100%;height:100%;display:block}
+.g span{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto;max-width:100%}@media(max-width:350px){.g{font-size:11px}}
+.g.ok i::after{content:"✓";position:absolute;right:-4px;top:-4px;width:24px;height:24px;border-radius:50%;background:#22c55e;color:#fff;font:800 15px/24px system-ui;text-align:center;box-shadow:0 0 0 3px var(--card)}
+.app{display:flex;gap:12px;align-items:center;text-align:left;width:100%}
+.app .jc-chester{width:62px;flex:none}.app b{display:block;font-size:17px;margin-bottom:2px}.app small{font-size:14px;color:var(--mut);line-height:1.3;display:block}
+#play{position:fixed;inset:0;background:#F3F5FA;z-index:9;display:none}#play.on{display:block}
+#play iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+</style></head>
+<body>
+<main id="home"></main>
+<div id="play"></div>
+<script src="art.js"></script>
+<script>
+/* Joychest в Telegram: задача дня без установки. Игры — те же, что в /play/ (копия сборки приложения), и задачи
+   те же, что в приложении в этот день. Токен бота странице не нужен и сюда не кладётся.
+   Личные данные из Telegram не читаем и никуда не шлём: берём только язык. */
+(function(){
+  // Имя бота без @: пока пусто, вызов другу ведёт на сайт (/c/), а не в бота. Мини-приложение включают в @BotFather.
+  var BOT="";
+  var A=window.JC_ART,ORDER=A.order,tg=window.Telegram&&Telegram.WebApp,inTg=!!(tg&&tg.platform&&tg.platform!=="unknown");
+  function can(v){try{return inTg&&tg.isVersionAtLeast(v)}catch(e){return false}}
+  var lc="";try{lc=inTg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code||""}catch(e){}
+  lc=(lc||navigator.language||"en").slice(0,2).toLowerCase();
+  var i=/^(ru|be|kk|ky|tg)$/.test(lc)?1:lc==="uz"?2:0,LANG=["en","ru","uz"][i];document.documentElement.lang=LANG;
+  var X=[
+    {day:"Daily puzzle",play:"▶ Play",again:"Play again",call:"Challenge a friend",more:"Today’s puzzles",sub:"{0} of {1} solved. New ones at midnight.",app:"All levels are in the app",appd:"Hundreds of levels, Chester and no internet needed. Free.",beat:"Your friend’s time: {0}. Can you beat it?",won:"You were {0} faster than your friend! 🎉",lost:"Your friend was {0} faster. One more go?",tie:"Exactly your friend’s time! 🤝",txt:"I solved it in {0}. Can you beat me?"},
+    {day:"Задача дня",play:"▶ Играть",again:"Сыграть ещё раз",call:"Позвать друга",more:"Задачи на сегодня",sub:"Решено {0} из {1}. Новые появятся в полночь.",app:"Все уровни — в приложении",appd:"Сотни уровней, Честер и игра без интернета. Бесплатно.",beat:"Время друга: {0}. Побьёшь?",won:"Ты быстрее друга на {0}! 🎉",lost:"Друг быстрее на {0}. Ещё раз?",tie:"Ровно как у друга! 🤝",txt:"Моё время — {0}. Побьёшь?"},
+    {day:"Kun topshirig‘i",play:"▶ O‘ynash",again:"Yana o‘ynash",call:"Do‘stni chaqirish",more:"Bugungi topshiriqlar",sub:"{1} tadan {0} tasi yechildi. Yangilari yarim tunda.",app:"Barcha darajalar ilovada",appd:"Yuzlab darajalar, Chester va internetsiz o‘yin. Bepul.",beat:"Do‘stingning vaqti: {0}. Yenga olasanmi?",won:"Do‘stingdan {0} tezroqsan! 🎉",lost:"Do‘sting {0} tezroq. Yana bir bor?",tie:"Do‘sting bilan teng! 🤝",txt:"Mening vaqtim — {0}. Yenga olasanmi?"}][i];
+  function f(s,a,b){return s.replace("{0}",a).replace("{1}",b)}
+  function time(s){return Math.floor(s/60)+":"+("0"+Math.floor(s%60)).slice(-2)}
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+
+  // День — по часам телефона, как в приложении. Номер: 1 декабря 2026 — первый.
+  function now(){var d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
+  function key(n){return new Date(n*864e5).toISOString().slice(0,10).replace(/-/g,"")}
+  function num(n){return n-Math.round(Date.UTC(2026,11,1)/864e5)+1}
+  function gameOf(n){return ORDER[n%ORDER.length]}
+
+  // ───── Память: этот телефон и облако Telegram (тогда серия та же на другом устройстве) ─────
+  var S={d:0,r:{},last:0,n:0},KEY="jc_tg_v1"; // d — день результатов, r — {игра:[сек,звёзды]}, last — день серии, n — её длина
+  function good(o){return o&&typeof o==="object"&&o.r&&typeof o.r==="object"?{d:+o.d||0,r:o.r,last:+o.last||0,n:+o.n||0}:null}
+  function join(a,b){if(!b)return a;var r=a.d>b.d?a.r:b.d>a.d?b.r:Object.assign({},a.r);if(a.d===b.d)for(var g in b.r)if(!r[g]||b.r[g][0]<r[g][0])r[g]=b.r[g];
+    var t=b.last>a.last||(b.last===a.last&&b.n>a.n)?b:a;return {d:Math.max(a.d,b.d),r:r,last:t.last,n:t.n}}
+  function save(){var s=JSON.stringify(S);try{localStorage.setItem(KEY,s)}catch(e){}if(can("6.9"))try{tg.CloudStorage.setItem(KEY,s)}catch(e){}}
+  function parse(s){try{return good(JSON.parse(s))}catch(e){return null}}
+  try{S=join(S,parse(localStorage.getItem(KEY)))}catch(e){}
+  if(can("6.9"))try{tg.CloudStorage.getItem(KEY,function(e,v){var o=!e&&v&&parse(v);if(o){S=join(S,o);if(!open)home()}})}catch(e){}
+  function results(){return S.d===now()?S.r:{}}
+  function streak(){return S.last>=now()-1?S.n:0}
+
+  // ───── Счётчик: сервер Joychest, без ключей и без данных Telegram ─────
+  var id;try{id=localStorage.getItem("jc_web_id");if(!id){id=Math.random().toString(36).slice(2,12)+Date.now().toString(36);localStorage.setItem("jc_web_id",id)}}catch(e){id="anon"+Math.random().toString(36).slice(2,10)}
+  function hit(ev,x){try{var b={id:id,event:ev,mode:"daily",lang:LANG,page:"tg"};for(var k in x)b[k]=x[k];var u="https://noxify.uk/api/joychest/v1/web/event",j=JSON.stringify(b);
+    if(navigator.sendBeacon)navigator.sendBeacon(u,new Blob([j],{type:"text/plain"}));else fetch(u,{method:"POST",body:j,keepalive:true,mode:"no-cors"})}catch(e){}}
+
+  // ───── Вызов друга: t.me/<бот>?startapp=20261230-match3-95-3 ─────
+  var duel=null;
+  (function(){var p="";try{p=inTg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param||""}catch(e){}p=p||new URLSearchParams(location.search).get("tgWebAppStartParam")||"";
+    var m=/^(\d{8})-([a-z0-9]{2,12})-(\d{1,5})-([0-3])$/.exec(p);if(!m||ORDER.indexOf(m[2])<0||!+m[3])return;
+    var day=Math.round(Date.UTC(+m[1].slice(0,4),+m[1].slice(4,6)-1,+m[1].slice(6))/864e5),off=now()-day;
+    // Часовые пояса: у друга уже может быть завтра. Старше 59 дней игра не открывает.
+    if(!(off>=0&&off<=59))return;duel={off:off,g:m[2],t:+m[3],s:+m[4],my:0}})();
+
+  function share(day,g,t,s){hit("web_share",{g:g});
+    var url=BOT?"https://t.me/"+BOT+"?startapp="+key(day)+"-"+g+"-"+t+"-"+s:"https://joychest.github.io/c/?d="+key(day)+"&g="+g+"&t="+t+"&s="+s;
+    var text="Joychest #"+num(day)+" · "+A.name[g][i][0]+"\n⏱ "+time(t)+(s?" "+"⭐".repeat(s):"")+"\n"+f(X.txt,time(t));
+    var link="https://t.me/share/url?url="+encodeURIComponent(url)+"&text="+encodeURIComponent(text);
+    if(can("6.1"))tg.openTelegramLink(link);else window.open(link,"_blank")}
+  function store(){var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||inTg&&tg.platform==="ios";hit("web_store",{store:ios?"ios":"play"});
+    var u=ios?"https://apps.apple.com/app/id6842474415":"https://play.google.com/store/apps/details?id=dev.aliev.joychest&referrer="+encodeURIComponent("utm_source=telegram&utm_medium=miniapp&utm_campaign=tg");
+    if(can("6.1"))tg.openLink(u);else window.open(u,"_blank")}
+
+  // ───── Главная ─────
+  function chester(){var d=el("div");d.innerHTML=A.chester;return d.firstChild}
+  function button(c,t,fn){var b=el("button",c,t);b.onclick=function(){tap();fn()};return b}
+  function tap(){if(can("6.1"))try{tg.HapticFeedback.impactOccurred("light")}catch(e){}}
+  var shown=0;
+  function home(){
+    var h=document.getElementById("home"),n=now(),g=gameOf(n),r=results(),mine=r[g];shown=n;h.textContent="";
+    var hd=el("header");hd.appendChild(el("b",0,"joychest"));hd.appendChild(el("div","st","🔥 "+streak()));h.appendChild(hd);
+    if(duel){var d=duel.my?duel.t-duel.my:null,x=el("div","fr",A.name[duel.g][i][0]+" · "+(d===null?f(X.beat,time(duel.t)+(duel.s?" "+"⭐".repeat(duel.s):"")):d>0?f(X.won,time(d)):d<0?f(X.lost,time(-d)):X.tie));
+      var b=button("btn",duel.my?X.again:X.play,function(){start(duel.g,duel.off,duel)});b.style.cssText="margin-top:12px;background:var(--y);color:var(--ink)";x.appendChild(b);h.appendChild(x)}
+    var c=el("section","hero");c.appendChild(el("span","num",X.day+" · #"+num(n)));c.appendChild(el("h1",0,A.name[g][i][0]));c.appendChild(el("p",0,A.name[g][i][1]));c.appendChild(chester());
+    if(mine){c.appendChild(el("div","res","⏱ "+time(mine[0])+" "+"⭐".repeat(mine[1])));c.appendChild(button("btn","📤 "+X.call,function(){share(n,g,mine[0],mine[1])}));c.appendChild(button("btn alt",X.again,function(){start(g,0)}))}
+    else c.appendChild(button("btn",X.play,function(){start(g,0)}));
+    h.appendChild(c);
+    var s=el("section","sec");s.appendChild(el("h2",0,X.more));s.appendChild(el("p",0,f(X.sub,Object.keys(r).length,ORDER.length)));
+    var gr=el("div","grid");ORDER.forEach(function(k){var b=button("g"+(r[k]?" ok":""),null,function(){start(k,0)}),ic=el("i");ic.innerHTML=A.icon[k];b.appendChild(ic);b.appendChild(el("span",0,A.name[k][i][0]));if(r[k])b.setAttribute("aria-label",A.name[k][i][0]+" ✓ "+time(r[k][0]));gr.appendChild(b)});s.appendChild(gr);h.appendChild(s);
+    var a=el("section","sec"),ab=button("app",null,store);ab.appendChild(chester());var tx=el("div");tx.appendChild(el("b",0,X.app));tx.appendChild(el("small",0,X.appd));ab.appendChild(tx);a.appendChild(ab);h.appendChild(a);
+  }
+
+  // ───── Игра ─────
+  // Рекламы в Telegram нет: ролик «за награду» сразу засчитываем, межстраничный пропускаем.
+  window.JC_TG=true;window.JoychestEnv={ads:true,test:false,calm:false};window.jcPlus=false;
+  var open=null; // {g,off,day,duel,frame}
+  function start(g,off,d){if(open)return;var box=document.getElementById("play"),fr=el("iframe");fr.title="Joychest";fr.allow="autoplay";
+    open={g:g,off:off,day:now()-off,duel:d||null,frame:fr};hit("web_play",{g:g});
+    fr.onload=insets;fr.src="../play/game/index.html?g="+g+"&lang="+LANG+"&daily="+(off+1)+(d?"&ch="+d.t+"&chs="+d.s:"");
+    box.textContent="";box.appendChild(fr);box.classList.add("on");
+    if(can("6.1"))tg.BackButton.show();if(can("7.7"))tg.disableVerticalSwipes();if(can("6.2"))tg.enableClosingConfirmation()}
+  function stop(){if(!open)return;open=null;var box=document.getElementById("play");box.classList.remove("on");box.textContent="";
+    if(can("6.1"))tg.BackButton.hide();if(can("7.7"))tg.enableVerticalSwipes();if(can("6.2"))tg.disableClosingConfirmation();home();scrollTo(0,0)}
+  function back(){try{open.frame.contentWindow.jcBack()}catch(e){stop()}}
+  function bridge(){try{return open.frame.contentWindow.JoychestBridge}catch(e){return null}}
+  addEventListener("message",function(e){
+    if(!open||e.source!==open.frame.contentWindow||e.origin!==location.origin)return;
+    var m;try{m=typeof e.data==="string"?JSON.parse(e.data):e.data}catch(x){return}if(!m)return;
+    if(m.type==="close")return stop();
+    if(m.type==="ad"){var b=bridge();b&&b.adResult&&setTimeout(function(){b.adResult(m.id,true)},0);return}
+    if(m.type==="commercial"){var c=bridge();c&&c.commercialDone&&c.commercialDone(m.id);return}
+    if(m.type==="share_daily"){var q=results()[m.g]||[m.t,m.s];return share(open.day,open.g,Math.max(1,Math.round(+m.t||q[0]||1)),Math.max(0,Math.min(3,+m.s||0)))}
+    if(m.type==="event"&&m.name==="level_complete"&&m.p&&m.p.mode!=="level")win(Math.max(1,Math.round(+m.p.duration_s||1)),Math.max(0,Math.min(3,+m.p.stars||0)))});
+  function win(t,s){hit("web_win",{g:open.g});if(can("6.1"))try{tg.HapticFeedback.notificationOccurred("success")}catch(e){}
+    if(open.duel&&(!duel.my||t<duel.my))duel.my=t;
+    // Серия и отметки — только за сегодняшние задачи. Начал до полуночи, закончил после — засчитываем день начала.
+    if(open.off)return;var n=open.day;if(S.d<n){S.d=n;S.r={}}
+    if(S.d===n&&(!S.r[open.g]||t<S.r[open.g][0]))S.r[open.g]=[t,s];
+    if(S.last<n){S.n=S.last===n-1?S.n+1:1;S.last=n}save()}
+
+  // ───── Telegram ─────
+  function insets(){var t=0,b=0;if(can("8.0"))try{t=(tg.safeAreaInset.top||0)+(tg.contentSafeAreaInset.top||0);b=(tg.safeAreaInset.bottom||0)+(tg.contentSafeAreaInset.bottom||0)}catch(e){}
+    var r=document.documentElement.style;r.setProperty("--st",t+"px");r.setProperty("--sb",b+"px");try{open&&open.frame.contentWindow.jcInsets(t,b,0,0)}catch(e){}}
+  if(inTg){try{tg.ready();tg.expand();if(can("6.9")){tg.setHeaderColor("#F3F5FA");tg.setBackgroundColor("#F3F5FA")}if(can("7.10"))tg.setBottomBarColor("#F3F5FA");if(can("6.1"))tg.BackButton.onClick(back);
+    if(can("8.0")){tg.onEvent("safeAreaChanged",insets);tg.onEvent("contentSafeAreaChanged",insets)}}catch(e){}}
+  // Полночь: на главной появляется новая задача.
+  function day(){if(!open&&shown!==now())home()}setInterval(day,20000);document.addEventListener("visibilitychange",function(){document.hidden||day()});
+  insets();home();hit("web_open",{g:duel?duel.g:gameOf(now())});
+  window.__tg={start:start,stop:stop,state:function(){return S}};
+})();
+</script>
+</body></html>
