@@ -72,19 +72,23 @@
     var sv=api.load();
     if(sv&&sv.o&&sv.o.length===n){order=sv.o;gone=sv.g;moves=sv.m||0;misses=sv.x||0;extra=sv.e||0}
     var pad=C>=6?10:12;
-    st.innerHTML='<div class="jcp" style="grid-template-columns:repeat('+C+','+cw+'px);gap:'+gap+'px;padding:'+pad+'px;--r:'+Math.max(9,Math.round(cw*0.16))+'px"></div>';
-    var root=st.firstChild,el=[];
+    // Объёмный вид — подарочные коробки. Кнопки карточек лежат прозрачными поверх коробок: касания и подписи прежние.
+    var v3=window.jc3dView?window.jc3dView("pairs",st,{R:R,C:C}):null;
+    var html='<div class="jcp" style="grid-template-columns:repeat('+C+','+cw+'px);gap:'+gap+'px;padding:'+pad+'px;--r:'+Math.max(9,Math.round(cw*0.16))+'px"></div>';
+    v3?v3.box.insertAdjacentHTML("beforeend",html):st.innerHTML=html;var root=v3?v3.box.lastChild:st.firstChild,el=[];if(v3){root.classList.add("v3");root.style.cssText="position:absolute;inset:0;display:block;padding:0"}
     for(var p=0;p<n;p++){var b=document.createElement("button");b.className="jcp-c";b.style.cssText="width:"+cw+"px;height:"+ch+"px;font-size:"+Math.round(Math.min(cw,ch)*0.5)+"px";
-      b.innerHTML='<span class="jcp-in"><span class="jcp-f jcp-back"></span><span class="jcp-f jcp-face"><span class="jcp-e"></span></span></span>';b.dataset.p=p;root.appendChild(b);el.push(b)}
+      b.innerHTML='<span class="jcp-in"><span class="jcp-f jcp-back"></span><span class="jcp-f jcp-face"><span class="jcp-e"></span></span></span>';b.dataset.p=p;if(v3){var bx=v3.rect(p);cw=bx[2];ch=bx[3];b.style.cssText="position:absolute;left:"+bx[0]+"px;top:"+bx[1]+"px;width:"+cw+"px;height:"+ch+"px"}root.appendChild(b);el.push(b)}
+    function view3(){v3&&v3.paint(order.map(function(i,p){var c=d.cards[i];return {id:c.e,svg:ART[c.e]||"",dark:!!c.sh&&!gone[i],open:open[p],gone:gone[i]}}))}
     // Силуэт остаётся силуэтом, пока группа не найдена; найденная показывает настоящую картинку.
     function face(p){var i=order[p],c=d.cards[i],e=el[p].querySelector(".jcp-e");if(e.dataset.id!==c.e){e.innerHTML=ART[c.e]||"";e.dataset.id=c.e}e.classList.toggle("shadow",!!c.sh&&!gone[i]);var nm=ART_NAME[c.e];el[p].setAttribute("aria-label",c.sh&&!gone[i]?"?":nm?(api.lang==="ru"||api.lang==="uz"?nm.ru:nm.en):"")}
     function paint(){for(var p=0;p<n;p++){face(p);var i=order[p];el[p].classList.toggle("open",open[p]||gone[i]);el[p].classList.toggle("gone",gone[i]);el[p].disabled=gone[i]}
+      view3();
       var found=gone.filter(Boolean).length/K,left=d.limit?d.limit+extra-moves:0;
       api.status(T("pairs_found","<b>"+found+"</b>",d.groups)+(d.limit?' · <span class="'+(left<=3?"jcp-low":"")+'">'+T("pairs_left","<b>"+left+"</b>")+'</span>':""))}
     function save(){api.save({o:order,g:gone,m:moves,x:misses,e:extra})}
     function stars(){return misses<=Math.floor(d.groups/2)?3:misses<=d.groups?2:1}
     function finish(){done=true;api.sfx("win");api.buzz([20,30,40]);later(function(){root.classList.add("win")},250);api.arm(stars());later(function(){api.win(stars())},900)}
-    function flash(cls,ps,ms){ps.forEach(function(p){el[p].classList.remove(cls);void el[p].offsetWidth;el[p].classList.add(cls)});later(function(){ps.forEach(function(p){el[p].classList.remove(cls)})},ms)}
+    function flash(cls,ps,ms){v3&&v3.flash(cls,ps);ps.forEach(function(p){el[p].classList.remove(cls);void el[p].offsetWidth;el[p].classList.add(cls)});later(function(){ps.forEach(function(p){el[p].classList.remove(cls)})},ms)}
     // Серия находок подряд: над карточкой всплывает «×2», «×3»…
     function streak(p){if(matchRun<2)return;var f=document.createElement("div");f.className="jcp-x";f.textContent="×"+matchRun;
       var b=el[p].getBoundingClientRect(),rb=root.getBoundingClientRect();f.style.left=(b.left-rb.left+b.width/2)+"px";f.style.top=(b.top-rb.top+b.height*0.25)+"px";root.appendChild(f);later(function(){f.remove()},900)}
@@ -92,6 +96,7 @@
     function swapTwo(){var closed=[];for(var p=0;p<n;p++)if(!gone[order[p]]&&!open[p])closed.push(p);if(closed.length<4)return;
       var r=rng((d.seed^(moves*40503))>>>0),a=closed[Math.floor(r()*closed.length)],b=a;while(b===a)b=closed[Math.floor(r()*closed.length)];
       el[a].classList.add("swap");el[b].classList.add("swap");api.sfx("move");
+      v3&&v3.swap(a,b);
       later(function(){var t=order[a];order[a]=order[b];order[b]=t;paint();save();later(function(){el[a].classList.remove("swap");el[b].classList.remove("swap")},300)},300);api.toast(T("pairs_swap"),1400)}
     function outOfMoves(){done=true;api.lose(T("pairs_out"),{near:gone.filter(Boolean).length>=n*0.7?T("pairs_out"):null,
       revive:function(){extra+=5;done=false;paint();save()},reviveLabel:T("pairs_more")})}
@@ -144,14 +149,15 @@
     // Подсказка: на секунду открывает одну ещё не найденную группу (начиная с уже открытой карточки, если она есть).
     function hint(){if(done||busy)return false;var g=sel.length?d.cards[order[sel[0]]].g:-1,ps=[];
       for(var p=0;p<n;p++){var c=d.cards[order[p]];if(gone[order[p]])continue;if(g<0)g=c.g;c.g===g&&ps.push(p)}
-      busy=true;ps.forEach(function(p){el[p].classList.add("open","hinted")});later(function(){ps.forEach(function(p){el[p].classList.remove("hinted");open[p]||el[p].classList.remove("open")});busy=false},1200)}
+      busy=true;if(v3){var o3=open.slice();ps.forEach(function(p){open[p]=true});view3();open=o3}ps.forEach(function(p){el[p].classList.add("open","hinted")});later(function(){view3();ps.forEach(function(p){el[p].classList.remove("hinted");open[p]||el[p].classList.remove("open")});busy=false},1200)}
     api.controls([api.hintBtn(),{label:IC.restart,onClick:api.restart}]);
-    return {fitEl:root,hint:hint,canHint:function(){return !done&&!busy},destroy:function(){dead=true;timers.forEach(clearTimeout);hideHand()}};
+    return {fitEl:v3?v3.box:root,hint:hint,canHint:function(){return !done&&!busy},destroy:function(){dead=true;v3&&v3.destroy();timers.forEach(clearTimeout);hideHand()}};
   }
 
   // Рубашка: малиновая карта с золотой сеткой и сундуком Честера в центре.
   var CHEST="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#831843" stroke="#fde68a" stroke-width="2"/><rect x="10" y="17" width="20" height="13" rx="2" fill="#f59e0b"/><path d="M10 18 Q10 10 20 10 Q30 10 30 18Z" fill="#fbbf24"/><rect x="10" y="17" width="20" height="3" fill="#b45309"/><rect x="18" y="18" width="4" height="6" rx="1" fill="#fef3c7"/></svg>');
   var css=document.createElement("style");css.textContent=[
+".jcp.v3,.jcp.v3::before,.jcp.v3::after{background:none!important;box-shadow:none!important;border:0!important}.jcp.v3 .jcp-c{animation:none!important;transform:none!important;background:none!important;box-shadow:none!important}.jcp.v3 .jcp-in{opacity:0!important}",
 ".jcp{display:grid;position:relative;user-select:none;-webkit-user-select:none;border-radius:24px;background:linear-gradient(170deg,#6d1a4f,#4a0f37 60%,#3b0a2c);box-shadow:0 16px 34px #4a044e55,0 3px 0 #2e0822,inset 0 2px 0 #ffffff26,inset 0 -4px 0 #00000040}",
 ".jcp-c{position:relative;border:0;padding:0;background:none;perspective:700px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}",
 ".jcp-in{position:absolute;inset:0;transition:transform .34s cubic-bezier(.3,1.35,.5,1);transform-style:preserve-3d}",

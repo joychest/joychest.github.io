@@ -60,7 +60,7 @@
     st.innerHTML='<div class="jsu" style="width:'+W+'px;--cs:'+cs+'px"><div class="jsu-in"><div class="jsu-g" style="gap:'+gap+'px"></div></div><div class="jsu-pad"></div></div>';
     var root=st.firstChild,grid=root.querySelector(".jsu-g"),padEl=root.querySelector(".jsu-pad");
     for(var k=0;k<36;k++){var b=document.createElement("button");b.className="jsu-c";b.dataset.k=k;var c=k%6,r=(k/6)|0;
-      b.style.gridColumn=String(c<3?c+1:c+2);b.style.gridRow=String(r+1+((r/2)|0));grid.appendChild(b)}
+      b.style.gridColumn=String(c<3?c+1:c+2);b.style.gridRow=String(r+1+((r/2)|0));b.dataset.b=((r/2)|0)*2+(c<3?0:1);b.style.setProperty("--w",(r+c)*45+"ms");grid.appendChild(b)}
     for(var v=1;v<=6;v++){var p=document.createElement("button");p.className="jsu-p";p.dataset.v=v;p.setAttribute("aria-label",String(v));padEl.appendChild(p)}
     var cells=grid.children,pads=padEl.children;
     function render(){
@@ -84,7 +84,11 @@
       if(g[sel]===v)return;push();g[sel]=v;delete notes[sel];
       if(v!==d.sol[sel]){mist++;api.mistake();api.sfx("err");api.buzz(30);cells[sel].classList.add("shake");window.jcEv&&jcEv("sudoku_mistake",{level:api.level,mistakes:mist})}
       else{clearNotes(sel,v);api.sfx("note",v);api.buzz(8)}
-      render();save();check()}
+      render();save();if(v===d.sol[sel])wave(sel);check()}
+    // Собран ряд, столбец или блок — по нему пробегает золотая волна.
+    function wave(k0){[function(k){return ((k/6)|0)===((k0/6)|0)},function(k){return k%6===k0%6},function(k){return box(k)===box(k0)}].forEach(function(f){
+      var a=[];for(var k=0;k<36;k++)if(f(k))a.push(k);if(a.some(function(k){return g[k]!==d.sol[k]}))return;
+      a.forEach(function(k,i){var el=cells[k];later(function(){el.classList.add("gold");later(function(){el.classList.remove("gold")},620)},i*55)})})}
     function erase(){if(done||sel<0||d.give[sel])return;if(!g[sel]&&!notes[sel])return;push();g[sel]=0;delete notes[sel];api.sfx("tap");render();save()}
     function undo(){if(done||!hist.length)return;var h=hist.pop();g=h.g;notes=h.n;api.sfx("tap");render();save()}
     function check(){for(var k=0;k<36;k++)if(g[k]!==d.sol[k])return;done=true;root.classList.add("win");api.sfx("win");
@@ -93,7 +97,7 @@
     // Подсказка: клетка, где осталась одна цифра (или первая пустая), сразу заполняется верно.
     function hint(){if(done)return false;var best=-1,bc=9;
       for(var k=0;k<36;k++){if(g[k]===d.sol[k])continue;var n=0;for(var v=1;v<=6;v++){var t=g.slice();t[k]=0;if(ok(t,k,v))n++}if(n<bc){bc=n;best=k}}
-      if(best<0)return;hintsUsed++;sel=best;push();g[best]=d.sol[best];delete notes[best];clearNotes(best,g[best]);render();save();
+      if(best<0)return;hintsUsed++;sel=best;push();g[best]=d.sol[best];delete notes[best];clearNotes(best,g[best]);render();save();wave(best);
       cells[best].classList.add("hl");later(function(){cells[best]&&cells[best].classList.remove("hl")},1500);check()}
     grid.addEventListener("click",function(e){var b=e.target.closest(".jsu-c");if(!b)return;sel=+b.dataset.k;api.sfx("tap");render()});
     padEl.addEventListener("click",function(e){var b=e.target.closest(".jsu-p");if(!b)return;put(+b.dataset.v)});
@@ -119,25 +123,27 @@
 
   var css=document.createElement("style");css.textContent=[
 ".jsu{display:flex;flex-direction:column;align-items:center;gap:34px;user-select:none;-webkit-user-select:none;perspective:900px}",
-".jsu-in{padding:12px 12px 14px;border-radius:22px;background:#6C5BC9;box-shadow:0 18px 0 #4A3C99,0 38px 26px #0e10164d;transform:rotateX(16deg);transform-origin:50% 100%}",
+".jsu-in{padding:12px 12px 14px;border-radius:22px;background:#6D54D3;box-shadow:0 14px 0 #4B34A3,0 30px 26px #2b1f6655;transform:rotateX(10deg);transform-origin:50% 100%}",
 ".jsu-g{display:grid;grid-template-columns:repeat(3,var(--cs)) 4px repeat(3,var(--cs));grid-template-rows:repeat(2,var(--cs)) 4px repeat(2,var(--cs)) 4px repeat(2,var(--cs))}",
-".jsu-c{position:relative;width:var(--cs);height:var(--cs);border-radius:10px;border:0;padding:0;background:#4A3C99;box-shadow:inset 0 5px 0 #3A2E80;color:#fff;font:800 calc(var(--cs)*.5)/1 Manrope,system-ui,sans-serif;cursor:pointer;transition:transform .12s}",
+".jsu-c{position:relative;width:var(--cs);height:var(--cs);border-radius:12px;border:0;padding:0;background:var(--h);box-shadow:inset 0 5px 0 var(--d);color:#fff;font:900 calc(var(--cs)*.5)/1 Manrope,system-ui,sans-serif;cursor:pointer;transition:transform .12s}",
 ".jsu-c b{font-weight:800}",
 ".jsu-c.giv,.jsu-c.usr,.jsu-c.err{transform:translateY(-5px)}",
-".jsu-c.giv{background:#fff;color:#0E1016;box-shadow:0 6px 0 #B9BED0}",
-".jsu-c.usr{background:#CFE0FF;color:#1C46C2;box-shadow:0 6px 0 #8FA8E0}",
+".jsu-c[data-b='0']{--l:#FFE2EC;--h:#E3A9BF;--d:#BF8EA0}.jsu-c[data-b='1']{--l:#DCEBFF;--h:#9FBCE6;--d:#869EC1}.jsu-c[data-b='2']{--l:#DFF7E3;--h:#9CCFA6;--d:#83AE8B}.jsu-c[data-b='3']{--l:#FFEFD0;--h:#E0C080;--d:#BCA16C}.jsu-c[data-b='4']{--l:#E9DEFF;--h:#B9A3E6;--d:#9B89C1}.jsu-c[data-b='5']{--l:#D6F6F7;--h:#93CDD0;--d:#7BACAF}",
+".jsu-c.giv{background:var(--l);color:#2B1F66;box-shadow:0 6px 0 var(--h)}",
+".jsu-c.usr{background:var(--l);color:#1F55E0;box-shadow:0 6px 0 var(--h)}",
 ".jsu-c.err{background:#FFD3CE;color:#B3261E;box-shadow:0 6px 0 #D98A82;text-decoration:underline 3px}",
-".jsu-c.rel{background:#5A4AB3}.jsu-c.rel.giv{background:#F2F0FF}.jsu-c.rel.usr{background:#DCE7FF}",
+".jsu-c.rel{filter:brightness(1.06) saturate(1.25)}.jsu-c.rel.giv,.jsu-c.rel.usr{background:#fff}",
 ".jsu-c.same{background:#FFE08A!important;color:#0E1016!important;box-shadow:0 6px 0 #C9960F!important}",
 ".jsu-c.sel{background:#FFC533!important;color:#0E1016!important;box-shadow:inset 0 5px 0 #C9960F;outline:3px solid #fff;outline-offset:1px}",
 ".jsu-c.sel.giv,.jsu-c.sel.usr,.jsu-c.sel.err{box-shadow:0 6px 0 #C9960F}",
+".jsu-c.gold{background:linear-gradient(90deg,#FFF3B8,#FFD24A 50%,#FFB52E)!important;color:#3B2400!important;box-shadow:0 6px 0 #D98A12!important;animation:jsuGold .6s ease-out}@keyframes jsuGold{40%{transform:translateY(-15px)}}",
 ".jsu-c.hl{animation:jsuHl .9s ease-out 2}@keyframes jsuHl{50%{transform:translateY(-10px)}}",
 ".jsu-c.shake{animation:jsuShake .35s}@keyframes jsuShake{25%,75%{transform:translate(-4px,-5px)}50%{transform:translate(4px,-5px)}}",
-".jsu-n{position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);font-size:calc(var(--cs)*.2);line-height:1.3;color:#D9D5F2;font-weight:700}.jsu-n i{font-style:normal}",
+".jsu-n{position:absolute;inset:3px;display:grid;grid-template-columns:repeat(3,1fr);font-size:calc(var(--cs)*.2);line-height:1.3;color:#3B2A7A;font-weight:800}.jsu-n i{font-style:normal}",
 ".jsu-pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;width:100%}",
-".jsu-p{height:60px;border:0;border-radius:12px;background:#fff;color:#0E1016;box-shadow:0 5px 0 #B9BED0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Manrope,system-ui,sans-serif;cursor:pointer}",
+".jsu-p{height:62px;border:0;border-radius:15px;background:#fff;color:#2B1F66;box-shadow:0 6px 0 #8E7BD6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Manrope,system-ui,sans-serif;cursor:pointer}",
 ".jsu-p b{font-size:25px;line-height:27px;font-weight:800}.jsu-p small{font-size:12px;line-height:14px;font-weight:700}",
-".jsu-p.on{background:#FFC533;box-shadow:0 5px 0 #C9960F}.jsu-p.full{background:#8E84D6;box-shadow:0 5px 0 #6C5BC9}",
+".jsu-p.on{background:#FFC533;box-shadow:0 5px 0 #C9960F}.jsu-p.full{background:#D8D0F5;color:#5A4E94;box-shadow:0 5px 0 #A89BDB}",
 ".jsu-p:active{transform:translateY(3px);box-shadow:0 2px 0 #B9BED0}",
 ".jsu-mi{color:#B3261E;font-weight:800}",
 ".controls [data-id=notes].on{background:#FF7A1A!important;color:#0E1016}",
@@ -148,12 +154,8 @@
 "@media (prefers-reduced-motion:reduce){.jsu-c,.jsu-hand,.jsu.win .jsu-c{animation:none!important;transition:none}}"
   ].join("");document.head.appendChild(css);
 
-  (function(){
-    function cloud(x,y,w){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(w/3)+'" rx="'+(w/6)+'" fill="#fff" opacity=".8"/>'}
-    var svg='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><rect width="390" height="844" fill="#D9D2FA"/>'+
-      cloud(26,110,84)+cloud(292,150,70)+'<rect x="0" y="608" width="390" height="236" fill="#B3A7EE"/><rect x="0" y="772" width="390" height="72" fill="#262A6B"/></svg>';
-    try{if(typeof BG!=="undefined")BG.sudoku=svg}catch(e){}
-  })();
+  // Фон во весь экран — по холсту «Joychest: новый вид игр».
+  try{if(typeof BG!=="undefined")BG.sudoku='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs><linearGradient id="suB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EDE7FF"/><stop offset="1" stop-color="#B7A4F2"/></linearGradient></defs><rect x="0" y="0" width="390" height="844" fill="url(#suB)"/><text x="14" y="130" text-anchor="middle" font-size="60" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">1</text><text x="97" y="261" text-anchor="middle" font-size="86" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">2</text><text x="180" y="392" text-anchor="middle" font-size="112" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">3</text><text x="263" y="523" text-anchor="middle" font-size="60" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">4</text><text x="346" y="654" text-anchor="middle" font-size="86" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">5</text><text x="59" y="785" text-anchor="middle" font-size="112" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">6</text><text x="142" y="226" text-anchor="middle" font-size="60" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">1</text><text x="225" y="357" text-anchor="middle" font-size="86" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">2</text><text x="308" y="488" text-anchor="middle" font-size="112" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">3</text><text x="21" y="619" text-anchor="middle" font-size="60" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">4</text><text x="104" y="750" text-anchor="middle" font-size="86" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">5</text><text x="187" y="191" text-anchor="middle" font-size="112" font-weight="900" fill="#fff" opacity=".3" font-family="system-ui,sans-serif">6</text></svg>'}catch(e){}
 
   var Game={id:"sudoku",accent:"#6c5bc9",icon:ICON,gen:gen,create:create};
   GAMES_ALL.indexOf(Game)<0&&GAMES_ALL.push(Game);ICONS[Game.id]=ICON;

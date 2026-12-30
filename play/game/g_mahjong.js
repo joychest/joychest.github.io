@@ -117,12 +117,18 @@
     var maxX=0,maxY=0,maxZ=0;TS.forEach(function(t){maxX=Math.max(maxX,t.x+2);maxY=Math.max(maxY,t.y+2);maxZ=Math.max(maxZ,t.z)});
     var avail=Math.min(Math.min(innerWidth,520)-40,420),TW=Math.max(30,Math.min(52,Math.floor((avail-28)/(maxX/2)))),TH=Math.round(TW*1.3),DX=Math.round(TW*0.09),DY=Math.round(TW*0.12);
     var BW=maxX/2*TW+maxZ*DX+10,BH=maxY/2*TH+maxZ*DY+12;
-    st.innerHTML='<div class="jmj"><div class="jmj-tray"><div class="jmj-b" style="width:'+BW+'px;height:'+BH+'px"></div></div></div>';
-    var root=st.firstChild,board=root.querySelector(".jmj-b"),els=[];
+    // Объёмный вид — кости при свете фонариков. Кнопки костей лежат прозрачными поверх сцены.
+    var v3=window.jc3dView?window.jc3dView("mahjong",st,{T:TS}):null;
+    var html='<div class="jmj"><div class="jmj-tray"><div class="jmj-b" style="width:'+BW+'px;height:'+BH+'px"></div></div></div>';
+    v3?v3.box.insertAdjacentHTML("beforeend",html):st.innerHTML=html;
+    var root=v3?v3.box.lastChild:st.firstChild;if(v3){root.classList.add("v3");root.style.cssText="position:absolute;inset:0;padding:0"}
+    var board=root.querySelector(".jmj-b"),els=[];
     TS.forEach(function(t,i){var b=document.createElement("button");b.className="jmj-t";b.dataset.i=i;
       b.style.cssText="width:"+TW+"px;height:"+TH+"px;left:"+(t.x/2*TW+(maxZ-t.z)*DX+2)+"px;top:"+(t.y/2*TH+(maxZ-t.z)*DY+2)+"px;z-index:"+(t.z*1000+t.y*20+t.x+1)+";--d:"+Math.max(3,Math.round(TW*0.1))+"px";
+      if(v3){var bx=v3.rect(i);b.style.left=bx[0]+"px";b.style.top=bx[1]+"px";b.style.width=bx[2]+"px";b.style.height=bx[3]+"px"}
       els.push(b);board.appendChild(b)});
-    function draw(i){var b=els[i];b.innerHTML='<svg viewBox="0 0 40 52" aria-hidden="true">'+face(f[i])+'</svg>';b.setAttribute("aria-label",label(f[i]))}
+    if(v3){board.style.width=v3.width+"px";board.style.height=v3.height+"px";TW=parseFloat(els[0].style.width);TH=parseFloat(els[0].style.height)}
+    function draw(i){var b=els[i];if(v3){v3.face(i,f[i],'<svg viewBox="0 0 40 52">'+face(f[i])+'</svg>');b.setAttribute("aria-label",label(f[i]));return}b.innerHTML='<svg viewBox="0 0 40 52" aria-hidden="true">'+face(f[i])+'</svg>';b.setAttribute("aria-label",label(f[i]))}
     TS.forEach(function(_,i){draw(i)});
     function freeList(){var a=[];for(var i=0;i<TS.length;i++)if(alive[i]&&isFree(TS,alive,i))a.push(i);return a}
     function openPairs(){var fr=freeList(),n=0,seen={};fr.forEach(function(i){seen[f[i]]=(seen[f[i]]||0)+1});for(var k in seen)n+=Math.floor(seen[k]/2);return n}
@@ -140,11 +146,12 @@
     function left(){var n=0;for(var i=0;i<TS.length;i++)if(alive[i])n++;return n/2}
     function render(){var fr={};freeList().forEach(function(i){fr[i]=1});
       for(var i=0;i<TS.length;i++){var c="jmj-t";if(!alive[i])c+=" gone";else{if(!fr[i])c+=" lock";if(i===sel)c+=" sel"}if(els[i].classList.contains("hl")&&alive[i])c+=" hl";els[i].className=c}
+      v3&&v3.paint(TS.map(function(_,i){return {alive:!!alive[i],free:!!fr[i],sel:i===sel,hl:els[i].classList.contains("hl")}}));
       var op=openPairs();api.status(T("mj_left","<b>"+left()+"</b>")+" · "+T("mj_open","<b>"+op+"</b>"));
       var sb=api.button("shuf");sb&&(sb.querySelector(".jmj-n").textContent=shLeft,sb.classList.toggle("off",shLeft<=0))}
     function clearHl(){els.forEach(function(e){e.classList.remove("hl")})}
     function tap(i){if(done||!alive[i])return;hideHand();api.play();
-      if(!isFree(TS,alive,i)){api.sfx("bad");api.buzz(20);els[i].classList.remove("shake");void els[i].offsetWidth;els[i].classList.add("shake");api.toast(T("mj_blocked"),1200);return}
+      if(!isFree(TS,alive,i)){api.sfx("bad");api.buzz(20);v3&&v3.shake(i);els[i].classList.remove("shake");void els[i].offsetWidth;els[i].classList.add("shake");api.toast(T("mj_blocked"),1200);return}
       if(sel===i){sel=-1;api.sfx("tap");render();return}
       if(sel>=0&&f[sel]===f[i]){var a=sel,b=i;sel=-1;clearHl();hist.push([a,b]);alive[a]=alive[b]=0;api.sfx("note",4+left()%5);api.buzz(12);
         els[a].classList.add("pop");els[b].classList.add("pop");later(function(){els[a].classList.remove("pop");els[b].classList.remove("pop");render()},260);
@@ -159,7 +166,7 @@
       for(var k in cnt)for(var n=0;n<cnt[k]/2;n++)pairs.push(k);
       var nf=assign(TS,alive,pairs,null,rr);if(!nf)return false;
       for(var j=0;j<TS.length;j++)if(alive[j]){f[j]=nf[j];draw(j)}
-      sel=-1;clearHl();hist=[];root.classList.remove("mix");void root.offsetWidth;root.classList.add("mix");api.sfx("move");render();save();return true}
+      sel=-1;clearHl();hist=[];v3&&v3.mix();root.classList.remove("mix");void root.offsetWidth;root.classList.add("mix");api.sfx("move");render();save();return true}
     function stuck(){if(done||findPair())return;
       if(shLeft>0&&shuffle(false)){shLeft--;shUsed++;api.toast(T("mj_auto"),1600);render();save();return}
       // Перемешать нельзя, когда остались кости одна на другой: тогда только отмена или заново.
@@ -180,10 +187,11 @@
     var sb0=api.button("shuf");sb0&&sb0.setAttribute("aria-label",T("mj_shuffle"));
     render();if(!findPair())later(stuck,300);
     api.guided&&!d.demo&&later(function(){api.toast(window.jcTip?jcTip("mahjong"):T("mahjong_tip"),3200)},500);
-    return {fitEl:root,hint:hint,canHint:function(){return !done&&!!findPair()},destroy:function(){dead=true;timers.forEach(clearTimeout);hideHand()}};
+    return {fitEl:v3?v3.box:root,hint:hint,canHint:function(){return !done&&!!findPair()},destroy:function(){dead=true;v3&&v3.destroy();timers.forEach(clearTimeout);hideHand()}};
   }
 
   var css=document.createElement("style");css.textContent=[
+".jmj.v3{perspective:none}.jmj.v3 .jmj-tray{padding:0;background:none!important;box-shadow:none!important;border:0!important}.jmj.v3 .jmj-tray::before,.jmj.v3 .jmj-tray::after,.jmj.v3 .jmj-t::before,.jmj.v3 .jmj-t::after{display:none!important}.jmj.v3 .jmj-tray,.jmj.v3 .jmj-b{transform:none!important;animation:none!important}.jmj.v3 .jmj-t{opacity:0!important;animation:none!important;transform:none!important}.jmj.v3 .jmj-t.gone{pointer-events:none}",
 ".jmj{display:flex;justify-content:center;user-select:none;-webkit-user-select:none;perspective:1000px}",
 ".jmj-tray{padding:14px;border-radius:26px;background:#2E9E6B;box-shadow:inset 0 0 0 8px #C79A5A,inset 0 0 0 11px #A67B40,0 14px 0 #7A5426,0 30px 26px #0e10164d;transform:rotateX(14deg);transform-origin:50% 100%}",
 ".jmj-b{position:relative;margin:6px}",

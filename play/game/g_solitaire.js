@@ -91,10 +91,10 @@
     return dfs(0)===1?path:null}
   var solW=null,solCb={},solId=0;
   function solAsk(q,cb){
-    if(solW===null)try{solW=new Worker(URL.createObjectURL(new Blob([String(solPlan)+"\nonmessage=function(e){var p=null;try{p=solPlan(e.data.q,120000)}catch(x){}postMessage({id:e.data.id,p:p})}"],{type:"text/javascript"})));
+    if(solW===null)try{solW=new Worker(URL.createObjectURL(new Blob([String(solPlan)+"\nonmessage=function(e){var p=null;try{p=solPlan(e.data.q,300000)}catch(x){}postMessage({id:e.data.id,p:p})}"],{type:"text/javascript"})));
       solW.onmessage=function(e){var c=solCb[e.data.id];delete solCb[e.data.id];c&&c(e.data.p)};
       solW.onerror=function(){solW=false;var cs=solCb;solCb={};for(var k in cs)cs[k](null)}}catch(x){solW=false}
-    if(!solW){var p=null;try{p=solPlan(q,6000)}catch(x){}return cb(p)}
+    if(!solW){var p=null;try{p=solPlan(q,30000)}catch(x){}return cb(p)}
     solCb[++solId]=cb;solW.postMessage({id:solId,q:q})}
 
   // ───────── Игра ─────────
@@ -174,7 +174,18 @@
       later(checkStuck,250)}
     function win(){done=true;root.classList.add("win");api.sfx("win");end("win");
       var st3=s.moves<=Math.ceil(d.opt*1.3)?3:s.moves<=Math.ceil(d.opt*1.7)?2:1;
-      api.arm(st3);later(function(){api.win(st3)},calm?200:900)}
+      api.arm(st3);if(!calm)cascade();later(function(){api.win(st3)},calm?200:2300)}
+    // Победный каскад: карты из домов прыгают по столу и оставляют след. Холст поверх экрана, живёт две секунды.
+    function cascade(){
+      var cv=document.createElement("canvas"),q=Math.min(2,window.devicePixelRatio||1),vw=innerWidth,vh=innerHeight,x=cv.getContext("2d");cv.width=vw*q;cv.height=vh*q;cv.className="jsol-cas";document.body.appendChild(cv);x.scale(q,q);
+      var k=root.getBoundingClientRect().width/root.offsetWidth||1,w=cw*k,h=ch*k,A=[],t0=performance.now(),lastT=t0;
+      var imgs=[0,1,2,3].map(function(su){return [12,11,10,9,8,7].map(function(rk){var c=document.createElement("canvas"),z=c.getContext("2d");c.width=Math.ceil((w+4)*q);c.height=Math.ceil((h+4)*q);z.scale(q,q);z.fillStyle="#A9B0C4";z.beginPath();rrc(z,1,1,w+2,h+2,w*.14);z.fill();z.fillStyle="#fff";z.beginPath();rrc(z,2,2,w,h,w*.13);z.fill();
+        z.fillStyle=four?["#1D2433","#C8231A","#1C46C2","#0B6B38"][su]:su===1||su===2?"#C8231A":"#1D2433";z.font="900 "+w*.38+"px system-ui,sans-serif";z.textBaseline="top";z.fillText(RK[rk],w*.1,h*.05);z.font=w*.62+"px system-ui,sans-serif";z.textAlign="center";z.fillText(GLY[su],w/2+2,h*.42);return c})});
+      function rrc(z,X,Y,W1,H1,r){z.moveTo(X+r,Y);z.arcTo(X+W1,Y,X+W1,Y+H1,r);z.arcTo(X+W1,Y+H1,X,Y+H1,r);z.arcTo(X,Y+H1,X,Y,r);z.arcTo(X,Y,X+W1,Y,r)}
+      for(var n=0;n<16;n++){var r=fEls[n%4].getBoundingClientRect();A.push({x:r.left,y:r.top,vx:(n%2?1:-1)*(110+((n*67)%190)),vy:-60-((n*41)%160),im:imgs[n%4][(n/4)|0],at:n*105})}
+      (function fr(){if(dead||!cv.isConnected){cv.remove();return}var t=performance.now(),dt=Math.min(.034,(t-lastT)/1000);lastT=t;
+        for(var i=0;i<2;i++)A.forEach(function(a){if(t-t0<a.at)return;a.vy+=1500*dt/2;a.x+=a.vx*dt/2;a.y+=a.vy*dt/2;if(a.y>vh-h-8){a.y=vh-h-8;a.vy*=-.74}x.drawImage(a.im,a.x,a.y,w+4,h+4)});
+        if(t-t0<2250)requestAnimationFrame(fr);else{cv.style.opacity=0;later(function(){cv.remove()},300)}})()}
     function end(kind){window.jcEv&&jcEv("solitaire_end",{level:api.level,result:kind,moves:s.moves,opt:d.opt,undos:undos,passes:passes,auto:auto,seconds:Math.round((Date.now()-startAt)/1000)})}
     // Все карты открыты, колода пуста — игра доигрывает сама.
     function autoFinish(){auto=true;api.toast(T("sol_auto"),1600);
@@ -274,7 +285,7 @@
 
   var css=document.createElement("style");css.textContent=[
 ".jsol{perspective:900px;touch-action:none;user-select:none;-webkit-user-select:none}",
-".jsol-in{transform:rotateX(12deg);transform-origin:50% 100%;border-radius:18px;background:#1E8A5A;border:7px solid #8A5A2B;box-shadow:0 14px 0 #5A3A1A,0 32px 26px #0e10164d,inset 0 6px 0 #146B44}",
+".jsol-in{transform:rotateX(9deg);transform-origin:50% 100%;border-radius:22px;background:radial-gradient(ellipse at 50% 42%,#2FA36B,#1C8152 55%,#0C5A3A);border:7px solid #8A5427;box-shadow:0 12px 0 #4A2810,0 30px 26px #2a140566,0 0 0 2px #B77A41,inset 0 5px 12px #06381f}",
 ".jsol-top{display:flex;align-items:flex-start}.jsol-f{display:flex}.jsol-sp{flex:1}",
 ".jsol-slot,.jsol-w,.jsol-stock,.jsc{width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.13);box-sizing:border-box}",
 ".jsol-slot{position:relative;background:#146B44;box-shadow:inset 0 4px 0 #0E5535;display:flex;align-items:center;justify-content:center}",
@@ -285,8 +296,8 @@
 ".jsol-stock .n{position:relative;color:#fff;font-weight:800;font-size:calc(var(--cw)*.32)}",
 ".jsol-stock.empty{background:#146B44;border:2px dashed #9FE0BD;box-shadow:none;align-items:center;padding:0}.jsol-stock.empty::before{display:none}",
 ".jsol-cols{display:grid;grid-template-columns:repeat(7,var(--cw));box-sizing:border-box}.jsol-col{position:relative}",
-".jsc{position:absolute;left:0;background:#fff;color:#0E1016;box-shadow:0 -1px 0 #B9BED0,0 2px 0 #B9BED0;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}",
-".jsc.down{background:#2457E6;border:2px solid #fff;box-shadow:0 1px 0 #0E5535}.jsc.down::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--ch)*.1);background:#FF7A1A}",
+".jsc{position:absolute;left:0;background:linear-gradient(160deg,#fff 60%,#EEF1F8);color:#1D2433;box-shadow:0 -1px 0 #A9B0C4,0 2px 0 #B9BED0,0 4px 5px #06281a4d;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}",
+".jsc.down{background:repeating-linear-gradient(45deg,#2E64F0 0 5px,#2457E6 5px 10px);border:2px solid #fff;box-shadow:0 1px 0 #0E5535}.jsc.down::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(var(--ch)*.1);background:#FF7A1A}",
 ".jsc.empty{position:relative;background:transparent;box-shadow:inset 0 0 0 2px #ffffff26}",
 ".jsc b{position:absolute;left:calc(var(--cw)*.09);top:0;font-size:calc(var(--cw)*.36);line-height:1.25;font-weight:900;letter-spacing:-.04em}",
 ".jsc i{position:absolute;right:calc(var(--cw)*.08);top:calc(var(--cw)*.04);font-style:normal;font-size:calc(var(--cw)*.3);line-height:1.25}",
@@ -298,6 +309,7 @@
 ".jsol-ghost{position:fixed;z-index:50;pointer-events:none;width:var(--cw);filter:drop-shadow(0 12px 10px #0e101659)}.jsol-ghost .jsc{position:absolute;left:0;border-radius:calc(var(--cw)*.13)}",
 ".jsol-ghost.four .jsc.s2{color:#1C46C2}.jsol-ghost.four .jsc.s3{color:#0B6B38}",
 ".jsol-jk{color:#b45309;font-weight:800}.jsol-4{display:inline-grid;grid-template-columns:1fr 1fr;font-size:14px;line-height:15px;font-style:normal}.jsol-4 i{font-style:normal}.jsol-4 i:nth-child(1){color:#0E1016}.jsol-4 i:nth-child(2){color:#C8231A}.jsol-4 i:nth-child(3){color:#1C46C2}.jsol-4 i:nth-child(4){color:#0B6B38}",
+".jsol-cas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:40;pointer-events:none;transition:opacity .28s}",
 ".jsol.win .jsol-slot .jsc{animation:jsolWin .6s cubic-bezier(.34,1.56,.64,1)}@keyframes jsolWin{50%{transform:translateY(-14px) rotate(-6deg)}}",
 ".jsol-hand{position:absolute;font-size:38px;line-height:1;filter:drop-shadow(0 3px 4px #0005);pointer-events:none;z-index:6;animation:jsolTap 1.1s ease-in-out infinite}",
 "@keyframes jsolTap{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(8px) scale(.88)}}",
@@ -305,13 +317,8 @@
   ].join("");document.head.appendChild(css);
 
   // Фон: тёплая комната, картина и часы на стене, внизу пол и тёмная полоса под кнопками — как на макете.
-  (function(){
-    var svg='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><rect width="390" height="844" fill="#F6E3C5"/>'+
-      '<rect x="28" y="124" width="80" height="58" rx="9" fill="#E9C79A" stroke="#B9824A" stroke-width="5"/><path d="M38 174l18-22 12 14 10-8 20 16z" fill="#C99A5B"/>'+
-      '<circle cx="336" cy="152" r="24" fill="#FFF6E3" stroke="#B9824A" stroke-width="5"/><path d="M336 140v12l8 5" stroke="#8A5A2B" stroke-width="3" fill="none" stroke-linecap="round"/>'+
-      '<rect x="0" y="584" width="390" height="260" fill="#D9A66B"/><rect x="0" y="584" width="390" height="6" fill="#C08A4E"/><rect x="0" y="772" width="390" height="72" fill="#262A6B"/></svg>';
-    try{if(typeof BG!=="undefined")BG.solitaire=svg}catch(e){}
-  })();
+  // Фон во весь экран — по холсту «Joychest: новый вид игр».
+  try{if(typeof BG!=="undefined")BG.solitaire='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs><linearGradient id="soB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9A066"/><stop offset="1" stop-color="#9A5F2B"/></linearGradient></defs><rect x="0" y="0" width="390" height="844" fill="url(#soB)"/><path d="M-10 331q100 -3 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.2484890249047782" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 535q100 -12 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.1616342780232596" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 176q100 -9 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.8161287653576241" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 44q100 -14 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.363035837470627" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 86q100 -4 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.0612021279987496" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 738q100 3 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.3565211647941395" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 213q100 -4 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.8739922548678778" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 104q100 10 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="3.3834465320913134" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 393q100 -0 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.2061231877347973" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 86q100 -4 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.6354165401212322" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 700q100 -9 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.0554297305085956" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 803q100 1 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.3518460933578176" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 458q100 -13 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="2.2674626582519357" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 826q100 10 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="2.6708722861787244" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 220q100 -4 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.4009008828824072" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 652q100 1 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="2.869731739211625" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 278q100 -8 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="2.9476269922566276" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 831q100 10 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="2.9345886034856017" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 691q100 7 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.5441747760758036" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 437q100 -4 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.069552361779277" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 24q100 -6 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.6220184718426158" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 584q100 13 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="2.0733464266401365" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 791q100 14 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="3.2920015151711994" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 308q100 -8 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="1.544429984153747" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 166q100 -8 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="2.4977593538507636" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><path d="M-10 760q100 10 200 0t210 0" fill="none" stroke="#7A4720" stroke-width="2.1507362230276916" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/><rect x="0" y="211" width="390" height="3" fill="#7A4720" opacity=".4"/><rect x="0" y="214" width="390" height="2" fill="#F4CF96" opacity=".35"/><rect x="0" y="422" width="390" height="3" fill="#7A4720" opacity=".4"/><rect x="0" y="425" width="390" height="2" fill="#F4CF96" opacity=".35"/><rect x="0" y="633" width="390" height="3" fill="#7A4720" opacity=".4"/><rect x="0" y="636" width="390" height="2" fill="#F4CF96" opacity=".35"/></svg>'}catch(e){}
 
   var Game={id:"solitaire",accent:"#1e8a5a",icon:ICON,gen:gen,create:create};
   GAMES_ALL.indexOf(Game)<0&&GAMES_ALL.push(Game);ICONS[Game.id]=ICON;

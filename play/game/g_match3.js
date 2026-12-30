@@ -24,14 +24,9 @@
   // ───────── Камни ─────────
   var COL=[{n:"red",a:"#FF6B6B",b:"#D7263D",d:"#8E1022"},{n:"blue",a:"#6FB6FF",b:"#1C6FD1",d:"#0F3F84"},{n:"yellow",a:"#FFE37A",b:"#F2B705",d:"#9C6E00"},
     {n:"green",a:"#7BE39A",b:"#1FA64A",d:"#0E5F28"},{n:"purple",a:"#C7A2FF",b:"#8C4BE0",d:"#4F2192"},{n:"orange",a:"#FFB36B",b:"#F2701C",d:"#9A3E05"}];
-  function gem(c,sp){var k=COL[c],id="jm"+c,g='<defs><radialGradient id="'+id+'" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".25" stop-color="'+k.a+'"/><stop offset=".8" stop-color="'+k.b+'"/><stop offset="1" stop-color="'+k.d+'"/></radialGradient></defs>',f='fill="url(#'+id+')" stroke="'+k.d+'" stroke-width="1.6" stroke-linejoin="round"',s;
-    if(c===0)s='<circle cx="20" cy="21" r="15" '+f+'/>';
-    else if(c===1)s='<rect x="6" y="7" width="28" height="28" rx="9" '+f+'/>';
-    else if(c===2)s='<path d="M20 5 L36 33 Q37 35 35 35 H5 Q3 35 4 33 Z" '+f+'/>';
-    else if(c===3)s='<path d="M20 4 L36 20 L20 36 L4 20 Z" '+f+'/>';
-    else if(c===4)s='<path d="M20 4 L24.6 14.6 L36 15.6 L27.4 23.2 L30 34.6 L20 28.6 L10 34.6 L12.6 23.2 L4 15.6 L15.4 14.6 Z" '+f+'/>';
-    else s='<path d="M20 4 L34 12 L34 28 L20 36 L6 28 L6 12 Z" '+f+'/>';
-    s+='<ellipse cx="14" cy="12" rx="5" ry="3" fill="#fff" opacity=".55" transform="rotate(-25 14 12)"/>';
+  // Гранёные камни по холсту: тело, тёмный низ, светлая грань, блик. Формы разные — различаются и без цвета.
+  var GEM=['<g transform="translate(20 20.5) scale(.9)"><circle cx="0" cy="2" r="18" fill="#A6293D"/><circle cx="0" cy="0" r="17" fill="#FF3F5E"/><circle cx="0" cy="-1" r="11" fill="#FF657E"/><ellipse cx="-5" cy="-7" rx="6" ry="4" fill="#fff" opacity=".85"/></g>','<g transform="translate(20 20.5) scale(.9)"><rect x="-16" y="-14" width="32" height="32" rx="9" fill="#1F5B9F"/><rect x="-16" y="-16" width="32" height="32" rx="9" fill="#2F8CF5"/><rect x="-10" y="-10" width="20" height="20" rx="5" fill="#5DA5F7"/><path d="M-13-9q0-4 5-4h13l-15 14z" fill="#fff" opacity=".75"/></g>','<g transform="translate(20 20.5) scale(.9)"><path d="M0-15L18 16H-18z" fill="#A67D14" stroke="#A67D14" stroke-width="4" stroke-linejoin="round"/><path d="M0-17L17 13H-17z" fill="#FFC01F" stroke="#FFC01F" stroke-width="4" stroke-linejoin="round"/><path d="M0-11L9 7H-9z" fill="#FFE08F"/></g>','<g transform="translate(20 20.5) scale(.9)"><path d="M0-17L17 2 0 20-17 2z" fill="#167E46" stroke="#167E46" stroke-width="3" stroke-linejoin="round"/><path d="M0-19L17 0 0 18-17 0z" fill="#22C26B" stroke="#22C26B" stroke-width="3" stroke-linejoin="round"/><path d="M0-19L8 0 0 18-8 0z" fill="#64D497"/><path d="M0-19L-17 0h9z" fill="#fff" opacity=".6"/></g>','<g transform="translate(20 20.5) scale(.9)"><path d="M0-19l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#653C95" transform="translate(0 3)" stroke="#653C95" stroke-width="3" stroke-linejoin="round"/><path d="M0-19l6 12 13 2-9 9 2 13-12-6-12 6 2-13-9-9 13-2z" fill="#9B5DE5" stroke="#9B5DE5" stroke-width="3" stroke-linejoin="round"/><path d="M0-14l4 10-8 0z" fill="#fff" opacity=".6"/></g>','<g transform="translate(20 20.5) scale(.9)"><path d="M-9-15H9L18 1 9 17H-9L-18 1z" fill="#A64F11" transform="translate(0 2)" stroke="#A64F11" stroke-width="3" stroke-linejoin="round"/><path d="M-9-16H9L18 0 9 16H-9L-18 0z" fill="#FF7A1A" stroke="#FF7A1A" stroke-width="3" stroke-linejoin="round"/><path d="M-5-9H5L10 0 5 9H-5L-10 0z" fill="#FFBC8C" opacity=".8"/></g>'],SHARD=["#FF3F5E", "#2F8CF5", "#FFC01F", "#22C26B", "#9B5DE5", "#FF7A1A"];
+  function gem(c,sp){var g='',s=GEM[c];
     if(sp==="h")s+='<path d="M9 21h22M9 21l5-5M9 21l5 5M31 21l-5-5M31 21l-5 5" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
     if(sp==="v")s+='<path d="M20 9v24M20 9l-5 5M20 9l5 5M20 33l-5-5M20 33l5-5" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
     if(sp==="b")s+='<circle cx="20" cy="21" r="8" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="3 3"/><circle cx="20" cy="21" r="3" fill="#fff"/>';
@@ -146,7 +141,7 @@
     function clear(set,make,_a,_b,chain){
       // Особые камни в убираемых клетках срабатывают и добавляют клетки (цепочкой).
       var queue=Object.keys(set).map(Number),fired={},burst=[];
-      while(queue.length){var k=queue.shift(),c=g[k];if(!c||!c.s||fired[k]||make[k])continue;fired[k]=1;burst.push(k);var x=k%N,y=(k/N)|0,add=[];
+      while(queue.length){var k=queue.shift(),c=g[k];if(!c||!c.s||fired[k]||make[k])continue;fired[k]=c.s;burst.push(k);var x=k%N,y=(k/N)|0,add=[];
         if(c.s==="h")for(var i=0;i<N;i++)add.push(y*N+i);
         else if(c.s==="v")for(var j=0;j<N;j++)add.push(j*N+x);
         else for(var dy=-1;dy<=1;dy++)for(var dx=-1;dx<=1;dx++){var xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<N&&yy<N)add.push(yy*N+xx)}
@@ -157,10 +152,17 @@
       var n=0;
       for(var q in set){q=+q;var c2=g[q];if(!c2)continue;
         if(make[q]){c2.s=make[q];drawGem(q);continue}
-        countGoal(c2.c);n++;var el=els[c2.id];if(el){el.classList.add("pop");(function(e){later(function(){e.remove()},200)})(el);delete els[c2.id]}g[q]=null}
+        countGoal(c2.c);n++;var el=els[c2.id];if(el){shards(q,c2.c);el.classList.add("pop");(function(e){later(function(){e.remove()},200)})(el);delete els[c2.id]}g[q]=null}
+      fxChain(chain,set);burst.forEach(function(k){var t=fired[k];beam(k,t)});
       burst.length&&(api.buzz([20,30]),root.classList.remove("boom"),void root.offsetWidth,root.classList.add("boom"));
       api.sfx("note",Math.min(7,chain+2));drawIce();hud();
       later(function(){drop();later(function(){resolve(chain+1,null)},230)},190)}
+    // Осколки своего цвета, луч ракеты и множитель каскада. Живут долю секунды и убираются сами.
+    var calmFx=false;try{calmFx=matchMedia("(prefers-reduced-motion:reduce)").matches||/[?&]rm=1(&|$)/.test(location.search)}catch(x){}
+    function fxEl(cls,x,y,ms){var e=document.createElement("i");e.className=cls;e.style.left=x+"px";e.style.top=y+"px";board.appendChild(e);later(function(){e.remove()},ms);return e}
+    function shards(k,c){if(calmFx)return;for(var i=0;i<5;i++){var a=i*1.2566+k,e=fxEl("jm3-sh",(k%N+.5)*cs,(((k/N)|0)+.5)*cs,460);e.style.background=i%2?SHARD[c]:"#fff";e.style.setProperty("--x",Math.cos(a)*cs*.95+"px");e.style.setProperty("--y",Math.sin(a)*cs*.95+"px")}}
+    function beam(k,t){if(calmFx)return;var e=fxEl("jm3-bm "+t,t==="v"?(k%N+.5)*cs:t==="h"?0:(k%N+.5)*cs,t==="h"?(((k/N)|0)+.5)*cs:t==="v"?0:(((k/N)|0)+.5)*cs,420);if(t==="h")e.style.width=BW+"px";if(t==="v")e.style.height=BW+"px"}
+    function fxChain(chain,set){if(calmFx||chain<2)return;var x=0,y=0,n=0;for(var k in set){x+=k%N;y+=(k/N)|0;n++}if(!n)return;var e=fxEl("jm3-ch",Math.max(cs,Math.min(BW-cs,(x/n+.5)*cs)),(y/n+.5)*cs,800);e.textContent="×"+chain}
     function countGoal(c){goals.forEach(function(x){if(x.c===c&&x.got<x.n)x.got++})}
     // Падение: камни в каждом столбце опускаются вниз, сверху досыпаются новые (лёд остаётся на своей клетке).
     function drop(){for(var x=0;x<N;x++){var w=N-1;
@@ -238,35 +240,33 @@
 ".jm3-gl{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:18px;background:#fff;box-shadow:0 5px 0 #E3C2D6;font:800 18px Manrope,system-ui,sans-serif;color:#0E1016}",
 ".jm3-gl svg{width:28px;height:29px}.jm3-gl.ok{background:#D8F5E1;box-shadow:0 5px 0 #8ED3A6;color:#1A7F45}",
 ".jm3-ic{display:inline-block;width:24px;height:24px;border-radius:7px;background:linear-gradient(150deg,#EAF6FF,#A9D8FF);border:2px solid #fff;box-shadow:0 0 0 1.5px #7FB8E6}",
-".jm3-mv{flex:none;width:68px;height:68px;border-radius:50%;background:#0E1016;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 0 #3A3D4A;font-family:Manrope,system-ui,sans-serif}",
+".jm3-mv{flex:none;width:68px;height:68px;border-radius:24px;background:#0E1016;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 5px 0 #3A3D4A;font-family:Manrope,system-ui,sans-serif}",
 ".jm3-mv b{font-size:26px;line-height:26px;font-weight:800}.jm3-mv span{font-size:12px;font-weight:700;opacity:.85}.jm3-mv.low{background:#D7263D;box-shadow:0 5px 0 #8E1022}",
-".jm3-tray{padding:12px;border-radius:26px;background:#7B5BE0;box-shadow:0 16px 0 #4C2FA6,0 34px 26px #0e10164d;transform:rotateX(12deg);transform-origin:50% 100%}",
+".jm3-tray{padding:12px;border-radius:30px;background:#6B3FD4;box-shadow:0 12px 0 #3B1A8C,0 30px 26px #3b1a8c66;transform:rotateX(6deg);transform-origin:50% 100%}",
 ".jm3-b{position:relative;touch-action:none}",
-".jm3-s{position:absolute;width:var(--cs);height:var(--cs);box-sizing:border-box;padding:2px}.jm3-s::before{content:'';display:block;width:100%;height:100%;border-radius:12px;background:#6346CF;box-shadow:inset 0 4px 0 #5236B8}",
+".jm3-s{position:absolute;width:var(--cs);height:var(--cs);box-sizing:border-box;padding:2px}.jm3-s::before{content:'';display:block;width:100%;height:100%;border-radius:12px;background:#4B25A8;box-shadow:inset 0 4px 0 #3D1C90}.jm3-s:nth-child(even)::before{background:#5630B8;box-shadow:inset 0 4px 0 #4726A0}",
 ".jm3-g{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);display:flex;align-items:center;justify-content:center;transition:transform .17s ease-in;will-change:transform}",
 ".jm3-g svg{width:82%;height:86%;filter:drop-shadow(0 3px 0 #0e101633);transition:transform .15s}",
 ".jm3-g.sel svg{transform:scale(1.14)}.jm3-g.sel::before{content:'';position:absolute;inset:3px;border-radius:12px;background:#FFE08A}",
 ".jm3-g.pop svg{transform:scale(0);transition:transform .18s ease-in}",
 ".jm3-g.hl svg{animation:jm3Hl .7s ease-in-out infinite}@keyframes jm3Hl{50%{transform:scale(1.18)}}",
 ".jm3-g.shake svg{animation:jm3Shake .3s}@keyframes jm3Shake{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}",
+".jm3-sh{position:absolute;width:11px;height:11px;margin:-5px;z-index:5;pointer-events:none;clip-path:polygon(50% 0,100% 100%,0 78%);animation:jm3Sh .45s ease-out forwards}@keyframes jm3Sh{to{transform:translate(var(--x),var(--y)) rotate(200deg) scale(.3);opacity:0}}",
+".jm3-bm{position:absolute;z-index:6;pointer-events:none;border-radius:20px;background:#fff;box-shadow:0 0 14px 7px #FFF3B0,0 0 30px 14px #FFE27A99;animation:jm3Bm .4s ease-out forwards}.jm3-bm.h{height:10px;margin-top:-5px}.jm3-bm.v{width:10px;margin-left:-5px}.jm3-bm.b{width:calc(var(--cs)*3);height:calc(var(--cs)*3);margin:calc(var(--cs)*-1.5);border-radius:50%;background:#FFF3B0}@keyframes jm3Bm{from{transform:scale(.15)}45%{transform:scale(1);opacity:1}to{opacity:0}}",
+".jm3-ch{position:absolute;z-index:7;pointer-events:none;font:900 38px/1 Manrope,system-ui,sans-serif;color:#fff;-webkit-text-stroke:8px #C2185B;paint-order:stroke fill;animation:jm3Ch .8s ease-out forwards}@keyframes jm3Ch{0%{transform:translate(-50%,-50%) scale(.4)}25%{transform:translate(-50%,-50%) scale(1.15)}70%{opacity:1}to{transform:translate(-50%,-90%);opacity:0}}",
 ".jm3-ice{position:absolute;width:var(--cs);height:var(--cs);box-sizing:border-box;padding:2px;pointer-events:none;z-index:3;transition:opacity .3s,transform .3s}",
 ".jm3-ice::before{content:'';display:block;width:100%;height:100%;border-radius:12px;background:linear-gradient(150deg,#ffffffa6,#cfe9ff80);border:3px solid #fff;box-sizing:border-box;box-shadow:inset 0 0 0 1.5px #9CCBF0}",
 ".jm3-ice.melt{opacity:0;transform:scale(1.2)}",
-".jm3.boom .jm3-tray{animation:jm3Boom .3s}@keyframes jm3Boom{30%{transform:rotateX(12deg) translateY(4px)}}",
-".jm3.win .jm3-tray{animation:jm3Win .6s ease-out}@keyframes jm3Win{50%{transform:rotateX(12deg) translateY(-10px)}}",
+".jm3.boom .jm3-tray{animation:jm3Boom .3s}@keyframes jm3Boom{30%{transform:rotateX(6deg) translateY(4px)}}",
+".jm3.win .jm3-tray{animation:jm3Win .6s ease-out}@keyframes jm3Win{50%{transform:rotateX(6deg) translateY(-10px)}}",
 ".controls [data-id=undo].off{opacity:.5}",
 ".jm3-hand{position:absolute;font-size:36px;line-height:1;filter:drop-shadow(0 3px 4px #0005);pointer-events:none;z-index:9;animation:jm3Sw 1.4s ease-in-out infinite}",
 "@keyframes jm3Sw{0%,15%{transform:translate(0,0)}60%,80%{transform:translate(var(--tx),var(--ty))}100%{transform:translate(0,0)}}",
 "@media (prefers-reduced-motion:reduce){.jm3-g,.jm3-g svg,.jm3-hand,.jm3.win .jm3-tray,.jm3.boom .jm3-tray{animation:none!important;transition:none!important}}"
   ].join("");document.head.appendChild(css);
 
-  (function(){
-    function blob(cx,cy,r){return '<circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#F7A8CF" opacity=".55"/>'}
-    function cloud(x,y,w){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(w/3)+'" rx="'+(w/6)+'" fill="#fff" opacity=".7"/>'}
-    var svg='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><rect width="390" height="844" fill="#FCD3E6"/>'+
-      cloud(24,118,80)+cloud(290,150,64)+blob(60,640,120)+blob(340,600,140)+'<rect x="0" y="772" width="390" height="72" fill="#262A6B"/></svg>';
-    try{if(typeof BG!=="undefined")BG.match3=svg}catch(e){}
-  })();
+  // Фон во весь экран — по холсту «Joychest: новый вид игр».
+  try{if(typeof BG!=="undefined")BG.match3='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs><linearGradient id="m3B" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD3E7"/><stop offset="1" stop-color="#A978EC"/></linearGradient></defs><rect x="0" y="0" width="390" height="844" fill="url(#m3B)"/><circle cx="0" cy="60" r="24" fill="#fff" opacity=".2"/><circle cx="113" cy="157" r="38" fill="#fff" opacity=".2"/><circle cx="226" cy="254" r="52" fill="#fff" opacity=".2"/><circle cx="339" cy="351" r="66" fill="#fff" opacity=".2"/><circle cx="62" cy="448" r="24" fill="#fff" opacity=".2"/><circle cx="175" cy="545" r="38" fill="#fff" opacity=".2"/><circle cx="288" cy="642" r="52" fill="#fff" opacity=".2"/><circle cx="11" cy="739" r="66" fill="#fff" opacity=".2"/><circle cx="124" cy="76" r="24" fill="#fff" opacity=".2"/><circle cx="237" cy="173" r="38" fill="#fff" opacity=".2"/><circle cx="350" cy="270" r="52" fill="#fff" opacity=".2"/><circle cx="73" cy="367" r="66" fill="#fff" opacity=".2"/><circle cx="186" cy="464" r="24" fill="#fff" opacity=".2"/><circle cx="299" cy="561" r="38" fill="#fff" opacity=".2"/></svg>'}catch(e){}
 
   var Game={id:"match3",accent:"#7b5be0",icon:ICON,gen:gen,create:create};
   GAMES_ALL.indexOf(Game)<0&&GAMES_ALL.push(Game);ICONS[Game.id]=ICON;

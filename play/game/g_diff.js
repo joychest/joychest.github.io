@@ -7,8 +7,8 @@
   if(typeof GAMES_ALL==="undefined")return;
 
   var TXT={
-    en:{diff_t:"Spot the Difference",diff_tag:"Find what changed on the second tray",diff_help:"The two trays differ in a few places: a shape changed or is missing. Tap a difference on either tray. You have three misses.",diff_found:"Found {0} of {1}",diff_out:"Out of misses",diff_more:"+2 misses",diff_tip:"Tap a difference on either tray"},
-    ru:{diff_t:"Найди отличие",diff_tag:"Найди, что изменилось на втором подносе",diff_help:"Подносы отличаются в нескольких местах: фигура другая или её нет. Коснитесь отличия на любом подносе. Промахов — три.",diff_found:"Найдено {0} из {1}",diff_out:"Промахи закончились",diff_more:"+2 промаха",diff_tip:"Коснись отличия на любой картинке"},
+    en:{diff_t:"Spot the Difference",diff_tag:"Find what changed in the second picture",diff_help:"The two pictures differ in a few places: an item changed or is missing. Tap a difference on either picture. You have three misses.",diff_found:"Found {0} of {1}",diff_out:"Out of misses",diff_more:"+2 misses",diff_tip:"Tap a difference on either picture"},
+    ru:{diff_t:"Найди отличие",diff_tag:"Найди, что изменилось на второй картинке",diff_help:"Картинки отличаются в нескольких местах: предмет другой или его нет. Коснитесь отличия на любой картинке. Промахов — три.",diff_found:"Найдено {0} из {1}",diff_out:"Промахи закончились",diff_more:"+2 промаха",diff_tip:"Коснись отличия на любой картинке"},
     uz:{diff_t:"Farqini top",diff_tag:"Ikkinchi patnisda nima o‘zgarganini top",diff_help:"Patnislar bir necha joyda farq qiladi: shakl boshqacha yoki yo‘q. Istalgan patnisda farqqa bosing. Xato — uchta.",diff_found:"Topildi {0} / {1}",diff_out:"Xatolar tugadi",diff_more:"+2 xato",diff_tip:"Istalgan rasmda farqqa bosing"},
     es:{diff_t:"Encuentra la diferencia",diff_tag:"Busca qué cambió en la segunda bandeja",diff_help:"Las bandejas difieren en varios lugares: una figura cambió o falta. Toca una diferencia en cualquiera. Tienes tres fallos.",diff_found:"Encontradas {0} de {1}",diff_out:"Sin fallos",diff_more:"+2 fallos",diff_tip:"Toca una diferencia en cualquier bandeja"},
     pt:{diff_t:"Ache a diferença",diff_tag:"Veja o que mudou na segunda bandeja",diff_help:"As bandejas diferem em alguns lugares: uma forma mudou ou falta. Toque numa diferença em qualquer uma. Você tem três erros.",diff_found:"Achadas {0} de {1}",diff_out:"Acabaram os erros",diff_more:"+2 erros",diff_tip:"Toque numa diferença em qualquer bandeja"},
@@ -42,7 +42,9 @@
     return {cols:p.c,rows:p.r,top:top,bot:bot,diffs:diffs,demo:l===1&&seed==null}}
 
   function dark(h){var n=parseInt(h.slice(1),16);return "rgb("+[(n>>16)&255,(n>>8)&255,n&255].map(function(v){return Math.round(v*0.66)}).join(",")+")"}
-  function shape(it){if(it.s==="n")return "";var c=CL[it.c];return '<i class="jdf-s '+it.s+'" style="--c:'+c+';--d:'+dark(c)+'"></i>'}
+  // Предметы на пляже вместо фигур: c мяч, s надувной круг, p рыба, d морская звезда, t парусник. Правила прежние.
+  var OBJ={"c": "<ellipse cx='50' cy='88' rx='30' ry='7' fill='#8A5A34' opacity='.28'/><circle cx='50' cy='50' r='37' fill='#fff'/><path d='M50 13a37 37 0 0 1 35 25L50 50z' fill='var(--c)'/><path d='M80 72a37 37 0 0 1-42 13L50 50z' fill='var(--c)'/><path d='M16 65a37 37 0 0 1 6-39L50 50z' fill='var(--c)'/><circle cx='50' cy='50' r='7' fill='#fff'/><circle cx='50' cy='50' r='37' fill='none' stroke='var(--d)' stroke-width='4'/><ellipse cx='38' cy='28' rx='9' ry='5' fill='#fff' opacity='.85' transform='rotate(-32 38 28)'/>", "s": "<ellipse cx='50' cy='88' rx='32' ry='7' fill='#8A5A34' opacity='.28'/><circle cx='50' cy='50' r='28' fill='none' stroke='var(--d)' stroke-width='24'/><circle cx='50' cy='48' r='28' fill='none' stroke='#fff' stroke-width='19'/><circle cx='50' cy='48' r='28' fill='none' stroke='var(--c)' stroke-width='19' stroke-dasharray='22 22'/><path d='M28 30q8-12 22-13' fill='none' stroke='#fff' stroke-width='4' stroke-linecap='round' opacity='.8'/>", "p": "<ellipse cx='48' cy='80' rx='30' ry='6' fill='#8A5A34' opacity='.28'/><path d='M66 50L94 28q-7 22 0 44z' fill='var(--d)'/><ellipse cx='44' cy='50' rx='36' ry='25' fill='var(--c)'/><path d='M34 27q12-16 26 1-13-4-26-1z' fill='var(--d)'/><path d='M30 71q16 6 30-1-4 13-14 12-9 0-16-11z' fill='var(--d)'/><path d='M56 33q10 17 0 34M68 37q6 13 0 26' fill='none' stroke='#fff' stroke-width='4' stroke-linecap='round' opacity='.55'/><circle cx='26' cy='44' r='7.5' fill='#fff'/><circle cx='24.5' cy='44' r='3.6' fill='#1D2433'/><path d='M13 57q7 4 12 0' fill='none' stroke='var(--d)' stroke-width='3.4' stroke-linecap='round'/>", "d": "<ellipse cx='50' cy='88' rx='30' ry='6' fill='#8A5A34' opacity='.28'/><path d='M50 14l10.500 23 25 3-18.500 17 5 25-22-12.500-22 12.500 5-25L14.500 40l25-3z' fill='var(--d)' stroke='var(--d)' stroke-width='13' stroke-linejoin='round' transform='translate(0 4)'/><path d='M50 14l10.500 23 25 3-18.500 17 5 25-22-12.500-22 12.500 5-25L14.500 40l25-3z' fill='var(--c)' stroke='var(--c)' stroke-width='13' stroke-linejoin='round'/><circle cx='50' cy='20' r='3' fill='#fff' opacity='.7'/><circle cx='50' cy='32' r='3' fill='#fff' opacity='.7'/><circle cx='24' cy='43' r='3' fill='#fff' opacity='.7'/><circle cx='36' cy='47' r='3' fill='#fff' opacity='.7'/><circle cx='76' cy='43' r='3' fill='#fff' opacity='.7'/><circle cx='64' cy='47' r='3' fill='#fff' opacity='.7'/><circle cx='35' cy='72' r='3' fill='#fff' opacity='.7'/><circle cx='65' cy='72' r='3' fill='#fff' opacity='.7'/><circle cx='42' cy='51' r='3.6' fill='#1D2433'/><circle cx='58' cy='51' r='3.6' fill='#1D2433'/><path d='M44 60q6 5 12 0' fill='none' stroke='#1D2433' stroke-width='3' stroke-linecap='round'/>", "t": "<ellipse cx='50' cy='90' rx='34' ry='6' fill='#8A5A34' opacity='.28'/><path d='M48 8v56H16Q40 44 48 8z' fill='var(--c)'/><path d='M54 18q26 20 30 46H54z' fill='#fff'/><path d='M54 18q26 20 30 46H54z' fill='none' stroke='var(--d)' stroke-width='3' stroke-linejoin='round'/><rect x='48.5' y='6' width='5' height='64' rx='2' fill='#6B4423'/><path d='M10 68h80L78 88H24z' fill='var(--d)'/><path d='M10 68h80l-4 7H14z' fill='#fff' opacity='.85'/>"};
+  function shape(it){if(it.s==="n")return "";var c=CL[it.c];return '<svg class="jdf-s" viewBox="0 0 100 100" aria-hidden="true" style="--c:'+c+';--d:'+dark(c)+'">'+OBJ[it.s]+'</svg>'}
 
   function create(st,api,d){
     var W=Math.min(Math.min(innerWidth,520)-28,360),found={},miss=0,lives=3,done=false,dead=false,timers=[],extra=false,startAt=Date.now(),hintK=-1;
@@ -50,12 +52,18 @@
     var sv=api.load();if(sv&&sv.f){found=sv.f;miss=sv.m||0;lives=sv.l||3;extra=!!sv.x}
     function save(){api.save({f:found,m:miss,l:lives,x:extra})}
     var cell=Math.floor((W-24)/d.cols);
+    // Пляж рисуем фигурами по размеру поля, углы скруглены в самих фигурах: картинка с обрезкой углов на части
+    // видеочипов давала мусор по краям.
+    function beach(){var w=d.cols*cell+(d.cols-1)*2+4,h=d.rows*cell+(d.rows-1)*2+12,R=20,y=Math.round(cell*.55),q=w/4,wv="q"+q/2+" -14 "+q+" -2t"+q+" 3 "+q+" -3 "+q+" 2",o="";
+      for(var i=0;i<34;i++)o+='<circle cx="'+(8+(i*83)%(w-16))+'" cy="'+(y+18+(i*131)%Math.max(20,h-y-28))+'" r="'+(1+i%3*.6)+'" fill="#D9A24E" opacity=".45"/>';
+      return '<svg class="jdf-sea" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><rect width="'+w+'" height="'+h+'" rx="'+R+'" fill="#F9D793"/>'+o+
+        '<path d="M0 '+(y+2)+wv+'V'+R+'Q'+w+' 0 '+(w-R)+' 0H'+R+'Q0 0 0 '+R+'z" fill="#45C3DE"/><path d="M0 '+(y+2)+wv+'" fill="none" stroke="#fff" stroke-width="7" opacity=".92"/></svg>'}
     function tray(items,which){var h="";items.forEach(function(it,k){h+='<button class="jdf-c" data-k="'+k+'" data-t="'+which+'" aria-label="'+(k+1)+'">'+shape(it)+"</button>"});
-      return '<div class="jdf-tray"><div class="jdf-g" style="grid-template-columns:repeat('+d.cols+','+cell+'px);--cell:'+cell+'px">'+h+"</div></div>"}
+      return '<div class="jdf-tray"><div class="jdf-g" style="grid-template-columns:repeat('+d.cols+','+cell+'px);--cell:'+cell+'px">'+beach()+h+"</div></div>"}
     st.innerHTML='<div class="jdf" style="width:'+W+'px">'+tray(d.top,"a")+'<div class="jdf-mid"><span class="jdf-lv"></span></div>'+tray(d.bot,"b")+"</div>";
     var root=st.firstChild;
-    function render(){var n=0;
-      root.querySelectorAll(".jdf-c").forEach(function(b){var k=+b.dataset.k;b.classList.toggle("ok",!!found[k]);b.classList.toggle("hint",k===hintK&&!found[k]);if(found[k])n++});
+    function render(){var n=Object.keys(found).length; /* одно отличие видно на двух картинках — считаем его один раз */
+      root.querySelectorAll(".jdf-c").forEach(function(b){var k=+b.dataset.k;b.classList.toggle("ok",!!found[k]);b.classList.toggle("hint",k===hintK&&!found[k])});
       var lv="";for(var i=0;i<lives;i++)lv+='<i class="'+(i<lives-miss?"on":"")+'"></i>';root.querySelector(".jdf-lv").innerHTML=lv;
       api.status(T("diff_found","<b>"+n+"</b>",d.diffs.length))}
     function tap(b){if(done)return;hideHand();api.play();var k=+b.dataset.k;if(found[k])return;
@@ -81,20 +89,15 @@
   }
 
   var css=document.createElement("style");css.textContent=[
-".jdf{position:relative;display:flex;flex-direction:column;align-items:center;perspective:900px;user-select:none;-webkit-user-select:none}",
-".jdf-tray{padding:10px;border-radius:20px;background:#E86FB2;box-shadow:0 14px 0 #A83E7C,0 30px 22px #0e101640;transform:rotateX(18deg);transform-origin:50% 100%}",
-".jdf-g{display:grid;gap:2px;padding:6px 2px;border-radius:14px;background:#FFF6FB}",
+".jdf{position:relative;display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none}",
+".jdf-tray{padding:7px;border-radius:26px;background:#fff;box-shadow:0 7px 0 #B83A6C,0 12px 0 #7a1f4a26}",
+".jdf-g{display:grid;gap:2px;padding:6px 2px;position:relative}.jdf-sea{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}",
 ".jdf-c{position:relative;height:var(--cell);border:0;outline:none;-webkit-tap-highlight-color:transparent;background:transparent;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%}",
-".jdf-c::after{content:'';position:absolute;inset:4%;border-radius:50%;border:4px solid transparent;box-sizing:border-box}",
-".jdf-c.ok::after{border-color:#0E1016;background:#B9F27C66}.jdf-c.hint::after{border:4px dashed #0E1016;background:#FFE08A88}",
+".jdf-c::after{content:'';position:absolute;inset:4%;border-radius:50%;border:4px solid transparent;box-sizing:border-box;z-index:2;pointer-events:none}",
+".jdf-c.ok::after{border:6px solid #22C55E;box-shadow:0 0 0 2px #fff,inset 0 0 0 2px #fff;background:#B9F27C44}.jdf-c.hint::after{border:4px dashed #0E1016;background:#FFE08A88}",
 ".jdf-c.no{animation:jdfNo .3s}@keyframes jdfNo{25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}",
-".jdf-s{position:relative;z-index:1;display:block;transform:translateY(-4px)}",
-".jdf-s.c{width:62%;height:62%;border-radius:50%;background:var(--c);box-shadow:0 6px 0 var(--d)}",
-".jdf-s.s{width:56%;height:56%;border-radius:20%;background:var(--c);box-shadow:0 6px 0 var(--d)}",
-".jdf-s.p{width:74%;height:34%;border-radius:999px;background:var(--c);box-shadow:0 6px 0 var(--d)}",
-".jdf-s.d{width:44%;height:44%;border-radius:12%;background:var(--c);transform:translateY(-4px) rotate(45deg);box-shadow:4px 4px 0 var(--d)}",
-".jdf-s.t{width:0;height:0;border-left:calc(var(--cell)*.32) solid transparent;border-right:calc(var(--cell)*.32) solid transparent;border-bottom:calc(var(--cell)*.56) solid var(--c);filter:drop-shadow(0 6px 0 var(--d))}",
-".jdf-mid{height:54px;display:flex;align-items:center;justify-content:center}",
+".jdf-s{position:relative;z-index:1;display:block;width:88%;height:88%;overflow:visible}",
+".jdf-mid{height:40px;display:flex;align-items:center;justify-content:center}",
 ".jdf-lv{display:flex;gap:6px}.jdf-lv i{width:14px;height:14px;border-radius:50%;border:2.5px solid #C8231A;box-sizing:border-box}.jdf-lv i.on{background:#FFC533;border-color:#C9960F}",
 ".jdf.win .jdf-c.ok::after{animation:jdfWin .6s ease-out}@keyframes jdfWin{50%{transform:scale(1.15)}}",
 ".jdf-hand{position:absolute;font-size:36px;line-height:1;filter:drop-shadow(0 3px 4px #0005);pointer-events:none;z-index:6;animation:jdfTap 1.1s ease-in-out infinite}",
@@ -102,12 +105,8 @@
 "@media (prefers-reduced-motion:reduce){.jdf-c.no,.jdf.win .jdf-c.ok::after,.jdf-hand{animation:none}}"
   ].join("");document.head.appendChild(css);
 
-  (function(){
-    function cloud(x,y,w){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(w/3)+'" rx="'+(w/6)+'" fill="#fff" opacity=".8"/>'}
-    var svg='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><rect width="390" height="844" fill="#FBD3EA"/>'+
-      cloud(20,110,70)+cloud(310,300,60)+'<rect x="0" y="584" width="390" height="260" fill="#F2A9D2"/><rect x="0" y="772" width="390" height="72" fill="#262A6B"/></svg>';
-    try{if(typeof BG!=="undefined")BG.diff=svg}catch(e){}
-  })();
+  // Фон во весь экран — по холсту «Joychest: новый вид игр».
+  try{if(typeof BG!=="undefined")BG.diff='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs><linearGradient id="dfB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD9E6"/><stop offset="1" stop-color="#F9A9C6"/></linearGradient></defs><rect x="0" y="0" width="390" height="844" fill="url(#dfB)"/><circle cx="0" cy="0" r="18" fill="#fff" opacity=".2"/><circle cx="97" cy="173" r="30" fill="#fff" opacity=".2"/><circle cx="194" cy="346" r="42" fill="#fff" opacity=".2"/><circle cx="291" cy="519" r="54" fill="#fff" opacity=".2"/><circle cx="388" cy="692" r="18" fill="#fff" opacity=".2"/><circle cx="95" cy="21" r="30" fill="#fff" opacity=".2"/><circle cx="192" cy="194" r="42" fill="#fff" opacity=".2"/><circle cx="289" cy="367" r="54" fill="#fff" opacity=".2"/><circle cx="386" cy="540" r="18" fill="#fff" opacity=".2"/><circle cx="93" cy="713" r="30" fill="#fff" opacity=".2"/><circle cx="190" cy="42" r="42" fill="#fff" opacity=".2"/><circle cx="287" cy="215" r="54" fill="#fff" opacity=".2"/><circle cx="384" cy="388" r="18" fill="#fff" opacity=".2"/><circle cx="91" cy="561" r="30" fill="#fff" opacity=".2"/><circle cx="188" cy="734" r="42" fill="#fff" opacity=".2"/><circle cx="285" cy="63" r="54" fill="#fff" opacity=".2"/><circle cx="382" cy="236" r="18" fill="#fff" opacity=".2"/><circle cx="89" cy="409" r="30" fill="#fff" opacity=".2"/><circle cx="186" cy="582" r="42" fill="#fff" opacity=".2"/><circle cx="283" cy="755" r="54" fill="#fff" opacity=".2"/></svg>'}catch(e){}
 
   var Game={id:"diff",accent:"#a83e7c",icon:ICON,gen:gen,create:create};
   GAMES_ALL.indexOf(Game)<0&&GAMES_ALL.push(Game);ICONS[Game.id]=ICON;

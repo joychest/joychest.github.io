@@ -103,7 +103,7 @@
     var N=d.N,W=Math.min(Math.min(innerWidth,520)-48,420),gap=Math.max(6,Math.round(W*0.025)),cs=Math.floor((W-gap*(N+1))/N);
     var g=new Array(N*N).fill(0),moves=0,step=0,done=false,undoLeft=1,hist=[],reviveUsed=false,maxSeen=0,dead=false,timers=[];
     var calm=false;try{calm=matchMedia("(prefers-reduced-motion:reduce)").matches||/[?&]rm=1(&|$)/.test(location.search)}catch(x){}
-    var MS=calm?0:MOVE_MS;
+    var MS=calm?0:MOVE_MS,lastGo=0;
     // Таймеры гаснут вместе с игрой: после выхода или перезапуска старая игра ничего не сохраняет.
     function later(f,ms){var t=setTimeout(function(){if(!dead)f()},ms);timers.push(t);return t}
     d.rockAt.forEach(function(k){g[k]=-1});
@@ -112,8 +112,11 @@
     else{spawn(g,d.seed,step++);spawn(g,d.seed,step++)}
     maxSeen=maxTile(g);
     var size=gap+(cs+gap)*N,rad=Math.max(8,Math.round(cs*0.16));
-    st.innerHTML='<div class="jcm" style="width:'+size+'px;height:'+size+'px;--r:'+rad+'px"></div>';
-    var root=st.firstChild;
+    // Объёмный вид, если телефон тянет: кубики рисует сцена, а разметка остаётся прозрачной — для руки и стрелки подсказки.
+    var v3=window.jc3dView?window.jc3dView("merge",st,{N:N,goal:d.goal,rocks:d.rockAt,calm:calm}):null;
+    if(v3){size=v3.width;v3.box.insertAdjacentHTML("beforeend",'<div class="jcm v3" style="position:absolute;inset:0"></div>')}
+    else st.innerHTML='<div class="jcm" style="width:'+size+'px;height:'+size+'px;--r:'+rad+'px"></div>';
+    var root=v3?v3.box.lastChild:st.firstChild;
     var pos=function(k){return [gap+(k%N)*(cs+gap),gap+(k/N|0)*(cs+gap)]};
     for(var k=0;k<N*N;k++){var c=document.createElement("div"),p0=pos(k);c.className="jcm-c"+(g[k]===-1?" rock":"");
       c.style.cssText="left:"+p0[0]+"px;top:"+p0[1]+"px;width:"+cs+"px;height:"+cs+"px";root.appendChild(c)}
@@ -127,8 +130,9 @@
     function mk(v,k,cls){var o=document.createElement("div");o.className="jcm-t";o.style.width=o.style.height=cs+"px";
       var i=document.createElement("div");i.className="jcm-ti"+(cls?" "+cls:"");o.appendChild(i);var t={v:v,k:k,el:o,in:i};look(t);place(t);layer.appendChild(o);return t}
     function bounce(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
-    function rebuild(){if(settleT){clearTimeout(settleT);settleT=0}layer.innerHTML="";cellT={};g.forEach(function(v,k){v>0&&(cellT[k]=mk(v,k))})}
+    function rebuild(){if(v3){v3.set(g);return}if(settleT){clearTimeout(settleT);settleT=0}layer.innerHTML="";cellT={};g.forEach(function(v,k){v>0&&(cellT[k]=mk(v,k))})}
     function animate(m,fresh){
+      if(v3){v3.move(m,g.slice(),fresh,MS);return}
       var next={},dying=[];
       m.moves.forEach(function(mv){var t=cellT[mv[0]];if(!t)return;t.k=mv[1];place(t);if(next[mv[1]]){dying.push(t);t.el.style.zIndex=0}else next[mv[1]]=t});
       cellT=next;
@@ -141,14 +145,14 @@
       },MS);
     }
     function status(){
-      var c=tileColor(d.goal),chip='<span class="jcm-g" style="background:'+c[0]+';color:'+c[1]+'">'+d.goal+'</span>',left=d.limit?d.limit-moves:0;
+      var c=v3?v3.colors(d.goal):tileColor(d.goal),chip='<span class="jcm-g" style="background:'+c[0]+';color:'+c[1]+'">'+d.goal+'</span>',left=d.limit?d.limit-moves:0;
       api.status(T("merge_goal",chip)+" · "+(d.limit?'<span class="'+(left<=5?"jcm-low":"")+'">'+T("merge_left",'<b>'+left+'</b>')+'</span>':T("merge_moves",moves)));
       var ub=api.button("undo");ub&&(ub.disabled=!(undoLeft>0&&hist.length));
     }
     function save(){api.save({g:g,m:moves,s:step,u:undoLeft,r:reviveUsed})}
     function stars(){var mm=minMoves(d.goal);return moves<=Math.ceil(mm*1.25)?3:moves<=Math.ceil(mm*1.6)?2:1}
     function win(){done=true;api.sfx("win");api.buzz([20,30,40]);
-      later(function(){root.classList.add("win");var t=null;for(var q in cellT)if(cellT[q].v>=d.goal)t=cellT[q];t&&bounce(t.in,"crown")},MS+20);
+      later(function(){if(v3){v3.crown();return}root.classList.add("win");var t=null;for(var q in cellT)if(cellT[q].v>=d.goal)t=cellT[q];t&&bounce(t.in,"crown")},MS+20);
       api.arm(stars());later(function(){api.win(stars())},MS+750)}
     // Обучение: проиграть нельзя — если поле забилось, убираем три младшие плитки.
     function clearSmall(n){var ks=[];g.forEach(function(v,k){v>0&&ks.push(k)});ks.sort(function(a,b){return g[a]-g[b]});ks.slice(0,n).forEach(function(k){g[k]=0})}
@@ -164,9 +168,10 @@
     }
     function go(dir){
       if(done)return;
-      if(settleT)rebuild();          // быстрый свайп: прошлый ход дорисовываем сразу
-      var m=slide(g,N,dir);if(!m.moved){api.buzz(8);root.classList.remove("nudge0","nudge1","nudge2","nudge3","shake");bounce(root,"nudge"+dir);return}
+      if(settleT||v3&&Date.now()-lastGo<MS+40)rebuild();          // быстрый свайп: прошлый ход дорисовываем сразу
+      var m=slide(g,N,dir);if(!m.moved){api.buzz(8);v3&&v3.nudge(dir);root.classList.remove("nudge0","nudge1","nudge2","nudge3","shake");bounce(root,"nudge"+dir);return}
       api.play();
+      lastGo=Date.now();
       hist.push({g:g.slice(),m:moves,s:step});if(hist.length>20)hist.shift();
       g=m.g;moves++;
       var fresh=spawn(g,d.seed,step++);
@@ -202,12 +207,13 @@
     api.controls([{label:IC.undo+" "+T("merge_undo"),id:"undo",onClick:doUndo},api.hintBtn(),{label:IC.restart,onClick:api.restart}]);
     rebuild();status();
     api.guided&&!d.demo&&later(function(){api.toast(window.jcTip?jcTip("merge"):T("merge_tag"),3200)},500);
-    return {fitEl:root,hint:hint,canHint:function(){return !done&&canMove(g,N)},destroy:function(){dead=true;timers.forEach(clearTimeout);settleT&&clearTimeout(settleT);hideHand();
+    return {fitEl:v3?v3.box:root,hint:hint,canHint:function(){return !done&&canMove(g,N)},destroy:function(){dead=true;timers.forEach(clearTimeout);settleT&&clearTimeout(settleT);hideHand();v3&&v3.destroy();
       area.removeEventListener("pointerdown",pd);window.removeEventListener("pointermove",pm);window.removeEventListener("pointerup",pu);window.removeEventListener("pointercancel",pc);window.removeEventListener("keydown",kd)}};
   }
 
   var css=document.createElement("style");css.textContent=[
 ".jcm{position:relative;border-radius:22px;background:linear-gradient(170deg,#b8723a,#8a4a1f 55%,#6f3a17);box-shadow:0 16px 34px #4a1d0a55,0 3px 0 #5a2e10,inset 0 2px 0 #ffffff40,inset 0 -4px 0 #00000030;touch-action:none;user-select:none;-webkit-user-select:none}",
+".jcm.v3{background:none;box-shadow:none;animation:none!important}.jcm.v3::before,.jcm.v3 .jcm-c,.jcm.v3 .jcm-l{display:none}",
 ".jcm::before{content:'';position:absolute;inset:0;border-radius:inherit;background:repeating-linear-gradient(92deg,#ffffff00 0 22px,#ffffff0c 22px 26px,#00000008 26px 40px);pointer-events:none}",
 ".jcm-c{position:absolute;border-radius:var(--r);background:#3b1a0833;box-shadow:inset 0 3px 6px #00000038,0 1px 0 #ffffff1f}",
 ".jcm-c.rock{background:radial-gradient(circle at 34% 28%,#a8a29e,#78716c 45%,#44403c 100%);box-shadow:inset 0 -5px 0 #0000004d,inset 0 3px 0 #ffffff33,0 3px 6px #0004}",

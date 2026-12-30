@@ -84,7 +84,7 @@
       '<div class="jbb-cnt"><b></b><span>'+T("bb_left")+'</span></div>'+
       '<button class="jbb-nx" aria-label="'+T("bb_swap")+'"><span>'+T("bb_next")+'</span><canvas width="64" height="64"></canvas></button></div></div></div>';
     var root=st.firstChild,cv=root.querySelector(".jbb-c"),ctx=cv.getContext("2d"),cntEl=root.querySelector(".jbb-cnt b"),nxBtn=root.querySelector(".jbb-nx"),nxCv=nxBtn.querySelector("canvas");
-    var dpr=Math.min(3,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+"px";cv.style.height=H+"px";ctx.scale(dpr,dpr);
+    var dpr=Math.min(window.jcCalm&&jcCalm()?1.5:3,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+"px";cv.style.height=H+"px";ctx.scale(dpr,dpr);
 
     // Спрайты шариков: стекло с бликом и подсветкой снизу (один раз на цвет).
     var SYM=["M0-5a5 5 0 1 0 .1 0Z","M-4.5-4.5h9v9h-9Z","M0-6 6 5h-12Z","M0-6 6 0 0 6-6 0Z","M0-6l1.8 4h4.2l-3.4 2.6 1.3 4.3L0 2.4-3.9 4.9l1.3-4.3L-6-2h4.2Z","M-3-6h6l3 6-3 6h-6l-3-6Z"];
@@ -130,7 +130,7 @@
       if(cl.length>=3){cl.forEach(function(q){fx.push({k:"pop",x:cx(q[0],q[1]),y:cy(q[0]),c:grid[q[0]][q[1]],t:0});grid[q[0]][q[1]]=-1});
         var fl=floating();fl.forEach(function(q,i){fx.push({k:"fall",x:cx(q[0],q[1]),y:cy(q[0]),c:grid[q[0]][q[1]],vy:-60-Math.random()*80,vx:(Math.random()-0.5)*80,t:0});grid[q[0]][q[1]]=-1});
         popped+=cl.length+fl.length;api.sfx("note",Math.min(7,2+Math.floor((cl.length+fl.length)/2)));api.buzz(fl.length?[20,30,20]:15);
-        if(fl.length>=4)api.toast("+"+fl.length+" 🎉",900);
+        fx.push({k:"num",x:Math.max(40,Math.min(W-40,cx(cell[0],cell[1]))),y:cy(cell[0]),n:"+"+(cl.length+fl.length),t:0});
         // Новые выстрелы — только из оставшихся цветов.
         var pr=present();if(pr.length){if(pr.indexOf(cur)<0)cur=pr[Math.floor(rnd()*pr.length)];if(pr.indexOf(nxt)<0)nxt=pr[Math.floor(rnd()*pr.length)]}}
       else{api.sfx("tap");fx.push({k:"bump",x:cx(cell[0],cell[1]),y:cy(cell[0]),t:0})}
@@ -158,26 +158,32 @@
     function dots(ang,col){var p=trace(ang,900);p.pts.forEach(function(q,i){if(i%2)return;ctx.globalAlpha=Math.max(0.15,1-i*0.025);ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],3.4,0,7);ctx.fill()});ctx.globalAlpha=1;
       var cell=landCell(p);if(cell){ctx.save();ctx.setLineDash([5,4]);ctx.lineWidth=3;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(cx(cell[0],cell[1]),cy(cell[0]),R-2,0,7);ctx.stroke();ctx.restore()}}
     function render(){ctx.clearRect(0,0,W,H);
-      var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#1B1E55");bg.addColorStop(1,"#2A2F7A");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+      var bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,"#1B1560");bg.addColorStop(1,"#2B2390");ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
       ctx.fillStyle="#FFC533";ctx.fillRect(0,0,W,8);
       // Линия опасности — ряд, ниже которого шарикам нельзя.
       ctx.fillStyle="rgba(255,255,255,.08)";ctx.fillRect(0,cy(ROWS)-R,W,2);
-      ctx.fillStyle="#14163F";ctx.fillRect(0,H-82,W,82);
+      ctx.fillStyle="#150F4D";ctx.fillRect(0,H-82,W,82);ctx.fillStyle="#4B3BB8";ctx.fillRect(0,H-82,W,2);
       for(var y=0;y<grid.length;y++)for(var x=0;x<grid[y].length;x++){var c=grid[y][x];if(c>=0)blob(cx(y,x),cy(y),c)}
       if(aim!=null&&!busy)dots(aim,"#FFFFFF");
       if(hintAim!=null&&!busy)dots(hintAim,"#FFC533");
       // Пусковое гнездо и текущий шарик.
-      ctx.beginPath();ctx.arc(W/2,SH_Y,34,0,7);ctx.fillStyle="#3A3F99";ctx.fill();ctx.lineWidth=5;ctx.strokeStyle="#6C5BC9";ctx.stroke();
+      ctx.beginPath();ctx.arc(W/2,SH_Y,34,0,7);ctx.fillStyle="#4B3BB8";ctx.fill();ctx.lineWidth=5;ctx.strokeStyle="#7C5CE6";ctx.stroke();
+      // Стрелка на гнезде смотрит туда, куда полетит шарик.
+      var av=aim!=null?aim:hintAim!=null?hintAim:Math.PI/2;ctx.save();ctx.translate(W/2,SH_Y);ctx.rotate(Math.PI/2-av);ctx.fillStyle="#FFC533";ctx.beginPath();ctx.moveTo(0,-52);ctx.lineTo(11,-37);ctx.lineTo(-11,-37);ctx.closePath();ctx.fill();ctx.restore();
       if(!ball)blob(W/2,SH_Y,cur,1.25);
       if(ball){var q=ball.pts[Math.min(ball.i,ball.pts.length-1)];blob(q[0],q[1],ball.c)}
-      fx.forEach(function(f){if(f.k==="pop")blob(f.x,f.y,f.c,1+f.t*2.2,1-f.t*4);else if(f.k==="fall")blob(f.x,f.y,f.c,1,Math.max(0,1-f.t*1.4));
+      fx.forEach(function(f){if(f.k==="pop"){var k=Math.min(1,f.t/.3);blob(f.x,f.y,f.c,1+f.t*2.2,Math.max(0,1-f.t*5));
+          // Брызги: лучи и капли цвета шарика
+          ctx.lineCap="round";ctx.lineWidth=3.4*(1-k)+.4;for(var a=0;a<9;a++){var an=a*.698+f.x,r1=R*(.7+k*.9),r2=R*(1+k*1.5);ctx.globalAlpha=1-k;ctx.strokeStyle=a%2?CA[f.c]:"#EAF4FF";ctx.beginPath();ctx.moveTo(f.x+Math.cos(an)*r1,f.y+Math.sin(an)*r1);ctx.lineTo(f.x+Math.cos(an)*r2,f.y+Math.sin(an)*r2);ctx.stroke()}ctx.globalAlpha=1}
+        else if(f.k==="num"){var z=f.t/.8;ctx.globalAlpha=Math.max(0,1-z*z);ctx.font="900 30px Manrope,system-ui,sans-serif";ctx.textAlign="center";ctx.lineJoin="round";ctx.lineWidth=7;ctx.strokeStyle="#1B1560";ctx.strokeText(f.n,f.x,f.y-z*30);ctx.fillStyle="#fff";ctx.fillText(f.n,f.x,f.y-z*30);ctx.globalAlpha=1}
+        else if(f.k==="fall")blob(f.x,f.y,f.c,1,Math.max(0,1-f.t*1.4));
         else if(f.k==="bump"){ctx.globalAlpha=Math.max(0,0.6-f.t*3);ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,R+f.t*40,0,7);ctx.stroke();ctx.globalAlpha=1}})}
     var last=0;
     function loop(){if(raf)return;last=performance.now();raf=requestAnimationFrame(tick)}
     function tick(now){raf=0;if(dead)return;var dt=Math.min(0.05,(now-last)/1000);last=now;
       if(ball){ball.i+=Math.max(1,Math.round(dt*1000/14));if(ball.i>=ball.pts.length-1){var p=ball.pts[ball.pts.length-1],c=ball.c;ball=null;land({x:p[0],y:p[1]},c)}}
       fx.forEach(function(f){f.t+=dt;if(f.k==="fall"){f.vy+=1400*dt;f.y+=f.vy*dt;f.x+=f.vx*dt}});
-      fx=fx.filter(function(f){return f.k==="fall"?f.y<H+40&&f.t<1:f.t<0.3});
+      fx=fx.filter(function(f){return f.k==="fall"?f.y<H+40&&f.t<1:f.t<(f.k==="num"?0.8:0.3)});
       render();if(ball||fx.length)raf=requestAnimationFrame(tick)}
     function hud(){cntEl.textContent=shots;root.querySelector(".jbb-cnt").classList.toggle("low",shots<=3);
       var g=nxCv.getContext("2d");g.clearRect(0,0,64,64);g.drawImage(spr[nxt],2,2,60,60);
@@ -207,12 +213,12 @@
 
   var css=document.createElement("style");css.textContent=[
 ".jbb{flex:none;width:max-content;display:flex;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:none}",
-".jbb-fr{flex:none;padding:10px;border-radius:30px;background:#6C5BC9;box-shadow:0 14px 0 #4A3C99,0 30px 26px #0e10164d}",
+".jbb-fr{flex:none;padding:10px;border-radius:34px;background:#7C5CE6;box-shadow:0 12px 0 #120D47,0 28px 26px #0a072e88}",
 ".jbb-in{position:relative;border-radius:22px;overflow:hidden;box-shadow:inset 0 6px 0 #14163F;line-height:0}",
 ".jbb-c{display:block;touch-action:none;cursor:crosshair}",
 ".jbb-cnt{position:absolute;left:14px;bottom:16px;min-width:64px;padding:0 8px;box-sizing:border-box;height:52px;border-radius:26px;background:#FFC533;box-shadow:0 6px 0 #C9960F;color:#0E1016;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-family:Manrope,system-ui,sans-serif;pointer-events:none}",
 ".jbb-cnt b{font-size:20px;font-weight:800}.jbb-cnt span{font-size:12px;font-weight:700;margin-top:2px}.jbb-cnt.low{background:#FF4D6A;box-shadow:0 6px 0 #B3263F;color:#fff}",
-".jbb-nx{position:absolute;right:12px;bottom:20px;display:flex;align-items:center;gap:6px;height:44px;padding:0 6px 0 14px;border:0;border-radius:22px;background:#3A3F99;color:#fff;font:800 13px Manrope,system-ui,sans-serif;cursor:pointer;line-height:1}",
+".jbb-nx{position:absolute;right:12px;bottom:20px;display:flex;align-items:center;gap:6px;height:44px;padding:0 6px 0 14px;border:0;border-radius:22px;background:#4B3BB8;color:#fff;font:800 13px Manrope,system-ui,sans-serif;cursor:pointer;line-height:1}",
 ".jbb-nx canvas{width:32px;height:32px}",
 ".jbb.win .jbb-fr{animation:jbbWin .6s ease-out}@keyframes jbbWin{50%{transform:translateY(-10px)}}",
 ".jbb-hand{position:absolute;left:58%;top:48%;font-size:36px;line-height:1;filter:drop-shadow(0 3px 4px #0005);pointer-events:none;animation:jbbAim 1.8s ease-in-out infinite}",
@@ -220,12 +226,8 @@
 "@media (prefers-reduced-motion:reduce){.jbb-hand,.jbb.win .jbb-fr{animation:none!important}}"
   ].join("");document.head.appendChild(css);
 
-  (function(){
-    function cloud(x,y,w){return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+(w/3)+'" rx="'+(w/6)+'" fill="#fff" opacity=".7"/>'}
-    var svg='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><rect width="390" height="844" fill="#DCD3FB"/>'+
-      cloud(24,574,80)+cloud(292,548,64)+'<rect x="0" y="584" width="390" height="260" fill="#C3B6F3"/><rect x="0" y="772" width="390" height="72" fill="#262A6B"/></svg>';
-    try{if(typeof BG!=="undefined")BG.bubbles=svg}catch(e){}
-  })();
+  // Фон во весь экран — по холсту «Joychest: новый вид игр».
+  try{if(typeof BG!=="undefined")BG.bubbles='<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" width="100%" height="100%"><defs><linearGradient id="buB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B3FD0"/><stop offset="1" stop-color="#1A1458"/></linearGradient></defs><rect x="0" y="0" width="390" height="844" fill="url(#buB)"/><circle cx="0" cy="0" r="6" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="71" cy="137" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="142" cy="274" r="18" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="213" cy="411" r="24" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="284" cy="548" r="30" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="355" cy="685" r="6" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="36" cy="822" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="107" cy="115" r="18" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="178" cy="252" r="24" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="249" cy="389" r="30" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="320" cy="526" r="6" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="1" cy="663" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="72" cy="800" r="18" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="143" cy="93" r="24" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="214" cy="230" r="30" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="285" cy="367" r="6" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="356" cy="504" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="37" cy="641" r="18" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="108" cy="778" r="24" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="179" cy="71" r="30" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="250" cy="208" r="6" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="321" cy="345" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="2" cy="482" r="18" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="73" cy="619" r="24" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="144" cy="756" r="30" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/><circle cx="215" cy="49" r="6" fill="none" stroke="#fff" stroke-width="2" opacity=".18"/></svg>'}catch(e){}
 
   var Game={id:"bubbles",accent:"#6c5bc9",icon:ICON,gen:gen,create:create};
   GAMES_ALL.indexOf(Game)<0&&GAMES_ALL.push(Game);ICONS[Game.id]=ICON;

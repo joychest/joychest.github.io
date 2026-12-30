@@ -102,7 +102,7 @@
       '<button class="jcc-nx" aria-label="'+T("cc_swap")+'"><canvas width="96" height="96"></canvas></button></div></div></div>';
     var root=st.firstChild;root.querySelector(".jcc-fr").style.cssText="background:linear-gradient(180deg,"+LD.frame[0]+","+LD.frame[1]+");box-shadow:0 14px 0 "+LD.frame[2]+",0 30px 26px #0e10164d,inset 0 2px 0 #ffffff55";
     var cv=root.querySelector(".jcc-c"),ctx=cv.getContext("2d"),cntEl=root.querySelector(".jcc-cnt b"),nxBtn=root.querySelector(".jcc-nx"),nxCv=nxBtn.querySelector("canvas");
-    var dpr=Math.min(3,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+"px";cv.style.height=H+"px";ctx.scale(dpr,dpr);
+    var dpr=Math.min(window.jcCalm&&jcCalm()?1.5:3,window.devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+"px";cv.style.height=H+"px";ctx.scale(dpr,dpr);
 
     // ───── Спрайты кокосов ─────
     // Тело с тремя «глазками» кокоса крутится при качении; блик и тень по краю лежат поверх и не крутятся.
@@ -230,9 +230,9 @@
       cv.style.position="relative";root.classList.add("d3");window.jcEv&&jcEv("view3d",{game:"coco",ok:1,lite:window.jc3dLite?1:0})}}
     catch(e){r3=null;try{console.error("coco3d",e);window.jcEv&&jcEv("view3d",{game:"coco",ok:0,err:String(e&&e.message||e).slice(0,80)})}catch(x){}}
     if(!r3)buildFlat();
-    // Телефон не тянет сцену: дальше и в следующие разы — плоский вид.
+    // Телефон не тянет сцену: дальше и до завтра — плоский вид.
     var slowN=0,seenN=0,sumDt=0;
-    function drop3(){if(!r3)return;try{r3.destroy()}catch(x){}r3=null;root.classList.remove("d3");buildFlat();try{localStorage.setItem("jccoco_flat","1")}catch(x){}window.jcEv&&jcEv("view3d",{game:"coco",ok:0,err:"slow"})}
+    function drop3(){if(!r3)return;try{r3.destroy()}catch(x){}r3=null;root.classList.remove("d3");buildFlat();try{localStorage.setItem("jccoco_flat",String(Date.now()))}catch(x){}window.jcEv&&jcEv("view3d",{game:"coco",ok:0,err:"slow"})}
     function pj(x,y){return r3?r3.project(x,y):[x,y]}
 
     // ───── Цепочка ─────
@@ -381,7 +381,7 @@
         if(paused()){last=0}else{if(!done&&!lost){step(dt);moveShot(dt);if(!balls.length&&!pending.length&&!shot)win()}
           // Замер плавности 3D: после первой секунды каждые 45 кадров; если средний кадр дольше 30 мс или треть кадров
           // дольше 45 мс — переходим на плоский вид и запоминаем это для телефона.
-          if(r3&&!keep3&&last&&clock>1){seenN++;sumDt=(sumDt||0)+dt;if(dt>0.045)slowN++;if(seenN>=45){if(sumDt/seenN>0.038||slowN*3>seenN)drop3();seenN=0;slowN=0;sumDt=0}}
+          if(r3&&!keep3&&last&&clock>1){seenN++;sumDt=(sumDt||0)+dt;if(dt>0.05)slowN++;if(seenN>=45){if(slowN*2>seenN)drop3();seenN=0;slowN=0;sumDt=0}}
           render(dt)}
         raf=requestAnimationFrame(tick)})}
 
