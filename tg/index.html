@@ -45,8 +45,8 @@ header b{font-size:24px;letter-spacing:-.5px}
    те же, что в приложении в этот день. Токен бота странице не нужен и сюда не кладётся.
    Личные данные из Telegram не читаем и никуда не шлём: берём только язык. */
 (function(){
-  // Имя бота без @: пока пусто, вызов другу ведёт на сайт (/c/), а не в бота. Мини-приложение включают в @BotFather.
-  var BOT="";
+  // Имя бота без @: вызов другу ведёт в его мини-приложение (адрес /tg/ задан в @BotFather). Пусто — на сайт, /c/.
+  var BOT="joychest_bot";
   var A=window.JC_ART,ORDER=A.order,tg=window.Telegram&&Telegram.WebApp,inTg=!!(tg&&tg.platform&&tg.platform!=="unknown");
   function can(v){try{return inTg&&tg.isVersionAtLeast(v)}catch(e){return false}}
   var lc="";try{lc=inTg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code||""}catch(e){}
