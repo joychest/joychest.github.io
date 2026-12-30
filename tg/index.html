@@ -123,7 +123,7 @@ header b{font-size:24px;letter-spacing:-.5px}
 
   // ───── Игра ─────
   // Рекламы в Telegram нет: ролик «за награду» сразу засчитываем, межстраничный пропускаем.
-  window.JC_TG=true;window.JoychestEnv={ads:true,test:false,calm:false};window.jcPlus=false;
+  window.JC_TG=true;window.JoychestEnv={ads:true,test:false,calm:false,features:["games_3d"]};window.jcPlus=false;
   var open=null; // {g,off,day,duel,frame}
   function page(g,off,d){return "../play/game/index.html?g="+g+"&lang="+LANG+"&daily="+(off+1)+(d?"&ch="+d.t+"&chs="+d.s:"")}
   // Игру, которую скорее всего откроют, качаем заранее ровно по тому же адресу: тогда браузер возьмёт её из памяти.
