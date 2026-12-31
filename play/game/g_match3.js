@@ -44,7 +44,7 @@
   // а нужное для цели — нет, и после 20-го уровень часто не проходился. Дальше 200-го и в задаче дня — не меньше 25.
   var MV="24,24,23,23,26,23,26,26,31,25,25,22,25,25,21,24,21,24,24,21,23,29,31,23,24,20,21,22,31,27,22,29,21,26,22,21,28,24,25,21,21,20,24,23,21,26,29,27,25,19,21,22,20,20,29,25,19,27,23,25,28,31,19,25,23,31,17,26,33,24,28,21,24,18,21,27,21,29,22,19,21,17,22,23,21,25,27,21,26,22,26,25,24,27,21,20,20,25,20,26,33,17,27,25,23,33,21,32,22,22,17,22,24,24,27,20,16,18,28,22,17,20,24,28,26,20,26,27,32,31,26,21,23,22,25,25,19,19,19,23,29,18,29,21,22,25,27,24,21,20,24,19,36,22,23,22,23,24,29,23,26,21,25,24,18,27,21,17,16,27,28,27,31,23,31,18,15,27,30,26,22,36,25,27,18,23,27,26,27,29,26,14,18,19,21,25,27".split(",");
   function gen(l,seed){
-    var s0=(seed!=null?seed:l*15485863+977)>>>0,r=mulberry(s0),L=seed!=null&&!window.jcMode?Math.max(l,10):l;
+    var s0=(seed!=null?seed:l*15485863+977)>>>0,r=mulberry(s0),L=seed!=null&&!window.jcMode&&l>8?Math.max(l,10):l;
     var hard=typeof isHard==="function"&&isHard(l)&&seed==null&&l>4;
     var nc=L<=2?4:L<=9?5:6,goals=[],ice=[],moves;
     var pick=[0,1,2,3,4,5].slice(0,nc);for(var i=pick.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=pick[i];pick[i]=pick[j];pick[j]=t}
@@ -55,7 +55,7 @@
       for(var g=0;g<ng;g++)goals.push({c:pick[g],n:base+Math.floor(r()*4)});
       if(L>=5&&r()<0.6){ice=iceSet(r,Math.min(14,4+Math.floor(L/4)),r()<0.5);if(goals.length>2)goals.pop()}
       moves=Math.max(14,24-Math.floor(L/6))+(ice.length?3:0);if(hard)moves-=3;
-      if(seed==null&&MV[l-4])moves=+MV[l-4];else if(nc===6)moves=Math.max(moves,25)}
+      if(seed==null&&MV[l-4])moves=+MV[l-4];else if(nc===6)moves=Math.max(moves,25);else if(seed!=null)moves=Math.max(moves,26)}
     return {nc:nc,goals:goals,ice:ice,moves:moves,seed:s0,demo:l===1&&seed==null}}
   function iceSet(r,n,sym){var s={};var out=[];var tries=0;while(out.length<n&&tries++<200){var x=Math.floor(r()*N),y=N-1-Math.floor(r()*3);if(r()<0.3)y=Math.floor(r()*N);
       var k=y*N+x;if(!s[k]){s[k]=1;out.push(k)}if(sym&&out.length<n){var k2=y*N+(N-1-x);if(!s[k2]){s[k2]=1;out.push(k2)}}}return out}

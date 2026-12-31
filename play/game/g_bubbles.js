@@ -46,7 +46,7 @@
   // Задачи дня, режимы и уровни дальше 200 берут поле из той же таблицы (через раз — зеркально).
   function gen(l,seed){
     var lv=l,flip=false;
-    if(seed!=null){var a=l<=25?9:26,m=l<=25?17:175,q=(seed>>>0)%(m*2);lv=a+q%m;flip=q>=m}
+    if(seed!=null){var a=l<=8?4:l<=25?9:26,m=l<=8?8:l<=25?17:175,q=(seed>>>0)%(m*2);lv=a+q%m;flip=q>=m}
     else if(l>200){lv=26+(l-26)%168;flip=Math.floor((l-26)/168)%2===1}
     var d=board(lv);if(flip)d.g.forEach(function(row){row.reverse()});
     d.demo=l===1&&seed==null;return d}

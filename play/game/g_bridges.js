@@ -59,7 +59,7 @@
   function plan(l){if(l<=1)return {G:3,K:3};if(l<=3)return {G:5,K:5};if(l<=8)return {G:5,K:7};if(l<=15)return {G:6,K:9};if(l<=30)return {G:7,K:11};return {G:7,K:13}}
   function gen(l,seed){
     if(l===1&&seed==null){var isl0=[{x:0,y:0,n:2},{x:2,y:0,n:3},{x:2,y:2,n:1}];return {G:3,isl:isl0,E:edgesOf(isl0),sol:[2,1],demo:true}}
-    var p=plan(seed!=null&&!window.jcMode?12:l),r=mulberry((seed!=null?seed:l*15485863+11)>>>0);
+    var p=plan(seed!=null&&!window.jcMode&&l>8?12:l),r=mulberry((seed!=null?seed:l*15485863+11)>>>0);
     if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>3)p.K=Math.min(p.G*2,p.K+2);
     for(var tries=0;tries<300;tries++){
       var G=p.G,isl=[],at={},used={},bridges=[];

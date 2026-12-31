@@ -88,10 +88,10 @@
       on[i]=0;rem--;order.push(i)}
     return cnt?null:order}
   function gen(l,seed){
-    var daily=seed!=null&&!window.jcMode,P=Object.assign({},plan(daily?14:l));
+    var daily=seed!=null&&!window.jcMode,P=Object.assign({},plan(daily&&l>8?14:l));
     if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>5){P.n+=2;P.k+=1}
     var r=rng((seed!=null?seed*2654435761:l*69069+77)>>>0),T,cov,ord=null;
-    for(var t=0;t<40&&!ord;t++){T=layout(P,r);cov=covers(T);var pics=ART.map(function(_,i){return i}).sort(function(){return r()-.5}).slice(0,P.k),types=[];for(var i=0;i<P.n;i++)types.push(pics[i%P.k]);
+    for(var t=0;t<40&&!ord;t++){T=layout(P,r);cov=covers(T);var pics=ART.map(function(_,i){return [r(),i]}).sort(function(a,b){return a[0]-b[0]}).map(function(v){return v[1]}).slice(0,P.k),types=[];for(var i=0;i<P.n;i++)types.push(pics[i%P.k]);
       ord=deal(T,cov,T.map(function(_,i){return i}),types,P.s,r)}
     return {T:T,order:ord,demo:l===1&&seed==null}}
 

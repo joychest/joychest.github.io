@@ -44,7 +44,7 @@
   // Сколько цифр оставить: с 1-го уровня (3 пустые клетки) до 11–12 на поздних.
   function clues(l){if(l===1)return 33;if(l<=3)return 26;if(l<=6)return 22;if(l<=10)return 19;if(l<=20)return 16;if(l<=40)return 14;return 12}
   function gen(l,seed){
-    var r=mulberry((seed!=null?seed:l*104729+17)>>>0),sol=full(r),g=sol.slice(),target=clues(seed!=null&&!window.jcMode?14:l);
+    var r=mulberry((seed!=null?seed:l*104729+17)>>>0),sol=full(r),g=sol.slice(),target=clues(seed!=null&&!window.jcMode&&l>8?14:l);
     if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>3)target=Math.max(11,target-2);
     var order=[];for(var k=0;k<N*N;k++)order.push(k);for(var i=order.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=order[i];order[i]=order[j];order[j]=t}
     var have=N*N;for(var q=0;q<order.length&&have>target;q++){var kk=order[q],v=g[kk];g[kk]=0;if(count(g.slice(),2)!==1)g[kk]=v;else have--}

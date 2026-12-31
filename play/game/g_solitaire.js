@@ -46,7 +46,7 @@
   function gen(l,seed){
     if(l===1&&seed==null)return tutorial();
     var n=SOL_PRE.length,idx;
-    if(seed!=null)idx=(seed>>>0)%n;                                   // задача дня и режимы: один расклад на всех по зерну
+    if(seed!=null)idx=(seed>>>0)%(l<=8?Math.floor(n/3):n);                                   // задача дня и режимы: один расклад на всех по зерну
     else{idx=l-2;if(idx>=n)idx=(idx*7)%n;if(typeof isHard==="function"&&isHard(l))idx=Math.min(n-1,idx+Math.floor(n/3))}
     var p=SOL_PRE[idx].split(":"),d=deal(+p[0]);d.found=[-1,-1,-1,-1];d.opt=+p[1];d.seed=+p[0];return d}
 

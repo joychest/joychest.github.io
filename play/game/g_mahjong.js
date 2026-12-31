@@ -90,7 +90,7 @@
       while(left>0){var free=[];for(var k=0;k<T.length;k++)if(alive[k]&&isFree(T,alive,k))free.push(k);
         if(free.length<2)break;
         // Предпочитаем верхние слои и кости с краёв: так «разбор» похож на настоящую игру.
-        free.sort(function(a,b){return (T[b].z-T[a].z)||(r()-0.5)});
+        /* случайность — заранее, а не в сравнении: иначе порядок зависел от телефона и задача дня расходилась */free=free.map(function(k){return [r(),k]}).sort(function(a,b){return (T[b[1]].z-T[a[1]].z)||(a[0]-b[0])}).map(function(v){return v[1]});
         var a=free[Math.floor(r()*Math.min(free.length,3))],rest=free.filter(function(x){return x!==a}),b=rest[Math.floor(r()*rest.length)];
         alive[a]=alive[b]=0;left-=2;res.push([a,b])}
       if(left===0)return res}
@@ -98,7 +98,7 @@
   function assign(T,alive,pairs,faces,r){var f=new Array(T.length).fill(null),order=pairOrder(T,alive,r);if(!order)return null;
     shuf(pairs,r);order.forEach(function(p,i){f[p[0]]=f[p[1]]=pairs[i]});return f}
   function gen(l,seed){
-    var r=mulberry((seed!=null?seed:l*7919+311)>>>0),L=seed!=null&&!window.jcMode?Math.max(l,9):l;
+    var r=mulberry((seed!=null?seed:l*7919+311)>>>0),L=seed!=null&&!window.jcMode&&l>8?Math.max(l,9):l;
     if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>4)L=l+6;
     var T=layout(L,r),np=T.length/2;
     // Видов меньше на ранних уровнях; дальше — по два одинаковых вида на пару, как в настоящем маджонге.

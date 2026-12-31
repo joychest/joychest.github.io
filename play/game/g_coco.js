@@ -74,7 +74,7 @@
 
   // ───────── Генератор ─────────
   function gen(l,seed){
-    var s0=(seed!=null?seed:l*2654435761+977)>>>0,r=mulberry(s0),Lv=seed!=null&&!window.jcMode?Math.max(l,10):l;
+    var s0=(seed!=null?seed:l*2654435761+977)>>>0,r=mulberry(s0),Lv=seed!=null&&!window.jcMode&&l>8?Math.max(l,10):l;
     var hard=typeof isHard==="function"&&isHard(l)&&seed==null&&l>4;
     var nc=Lv<=2?3:Lv<=9?4:Lv<=28?5:6,n=Math.min(78,Math.round(16+Lv*1.7))+(hard?8:0);
     var speed=(Lv<=1?11:Lv<=3?13:14+Math.min(Lv,40)*0.3)*(hard?1.12:1);

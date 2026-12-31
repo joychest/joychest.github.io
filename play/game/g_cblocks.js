@@ -42,7 +42,7 @@
   // ───────── Генератор ─────────
   function plan(l){if(l===1)return {w:4,h:4,n:2,k:2,m:0};if(l===2)return {w:4,h:5,n:3,k:3,m:0};if(l<=4)return {w:5,h:5,n:4,k:3,m:1};if(l<=8)return {w:5,h:6,n:5,k:4,m:2};
     if(l<=15)return {w:6,h:6,n:6,k:4,m:3};if(l<=30)return {w:6,h:7,n:8,k:5,m:4};if(l<=60)return {w:7,h:7,n:9,k:6,m:5};return {w:7,h:8,n:11,k:7,m:6}}
-  function gates(P,r){var G=[],ks=COL.map(function(_,i){return i}).sort(function(){return r()-.5}).slice(0,P.k),busy=[[],[],[],[]];
+  function gates(P,r){var G=[],ks=COL.map(function(_,i){return [r(),i]}).sort(function(a,b){return a[0]-b[0]}).map(function(v){return v[1]}).slice(0,P.k),busy=[[],[],[],[]];
     ks.forEach(function(k,j){for(var t=0;t<60;t++){var s=t<20?(j+(r()*4|0))%4:r()*4|0,len=s%2?P.w:P.h,l=Math.min(len,2+(r()<.45?1:0)),a=Math.floor(r()*(len-l+1)),bad=busy[s].some(function(b){return a<b[1]+(len>5?1:0)&&b[0]<a+l+(len>5?1:0)});if(bad)continue;busy[s].push([a,a+l]);G.push({k:k,s:s,a:a,l:l});return}});return G}
   function tryGen(P,r){
     var d={w:P.w,h:P.h,G:gates(P,r)},B=[],sol=0;if(d.G.length<P.k)return null;
@@ -58,7 +58,7 @@
       for(var m=0;m<P.m&&B.length>1;m++)if(r()<.5){var i=r()*B.length|0,g2=grid(d,B,i),R2=reach(d,g2,B[i]).filter(function(q){return (q[0]!==B[i].x||q[1]!==B[i].y)&&gate(d,g2,B[i],q[0],q[1])<0});if(R2.length){var w=R2[r()*R2.length|0];B[i].x=w[0];B[i].y=w[1];sol++}}}
     d.B=B;d.sol=sol;return d}
   function gen(l,seed){
-    var P=Object.assign({},plan(seed!=null&&!window.jcMode?14:l));if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>5)P.n++;
+    var P=Object.assign({},plan(seed!=null&&!window.jcMode&&l>8?14:l));if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>5)P.n++;
     var r=rng((seed!=null?seed*2654435761:l*40503+11)>>>0),best=null,bs=-1e9;
     for(var t=0,ok=0;t<400&&ok<(l<=2&&seed==null?6:24);t++){var d=tryGen(P,r);if(!d)continue;ok++;
       var go=0;d.B.forEach(function(_,i){if(exits(d,d.B,i))go++});d.go=go;var sc=l<=2&&seed==null?go*3-d.sol:-go/d.B.length*10+(go?0:-1);if(sc>bs){bs=sc;best=d}}

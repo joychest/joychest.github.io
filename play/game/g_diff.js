@@ -31,7 +31,7 @@
   function mulberry(seed){var a=seed>>>0;return function(){a=(a+0x6d2b79f5)>>>0;var t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
   function plan(l){if(l<=1)return {c:3,r:2,n:1};if(l<=4)return {c:4,r:3,n:2};if(l<=9)return {c:4,r:4,n:3};if(l<=19)return {c:5,r:4,n:3};if(l<=35)return {c:5,r:5,n:4};return {c:6,r:5,n:5}}
   function gen(l,seed){
-    var p=plan(seed!=null&&!window.jcMode?15:l),r=mulberry((seed!=null?seed:l*48271+9)>>>0),N=p.c*p.r;
+    var p=plan(seed!=null&&!window.jcMode&&l>8?15:l),r=mulberry((seed!=null?seed:l*48271+9)>>>0),N=p.c*p.r;
     if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>4)p.n=Math.min(N-2,p.n+1);
     var top=[],bot=[];for(var i=0;i<N;i++){var it={s:SH[Math.floor(r()*SH.length)],c:Math.floor(r()*CL.length)};top.push(it);bot.push({s:it.s,c:it.c})}
     var idx=[];for(var k=0;k<N;k++)idx.push(k);for(var j=N-1;j>0;j--){var q=Math.floor(r()*(j+1)),t=idx[j];idx[j]=idx[q];idx[q]=t}

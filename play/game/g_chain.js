@@ -44,7 +44,7 @@
   var KB={ru:["йцукенгшщзхъ","фывапролджэ","ячсмитьбю"],en:["qwertyuiop","asdfghjkl","zxcvbnm"]};
 
   function gen(l,seed){return {l:l,seed:seed,daily:seed!=null&&!window.jcMode,demo:l===1&&seed==null}}
-  function pickPair(D,d){var len=d.seed!=null?(d.seed%2?5:4):d.l<=8?3:d.l<=20?4:d.l<=40?5:6;var g=D.lad[len]||D.lad[4]||D.lad[3];
+  function pickPair(D,d){var len=d.seed!=null?(d.l<=8?(d.seed%2?4:3):d.seed%2?5:4):d.l<=8?3:d.l<=20?4:d.l<=40?5:6;var g=D.lad[len]||D.lad[4]||D.lad[3];
     var i=d.seed!=null?((d.seed>>>0)>>>3)%g.length:(d.l*13+5)%g.length;return g[i]}
 
   function create(st,api,d){

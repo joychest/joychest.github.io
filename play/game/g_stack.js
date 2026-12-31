@@ -47,6 +47,7 @@
     var d=plan(l);
     if(seed!=null&&!window.jcMode){                      // задача дня: одинаковые скорости для всех, цель — 15 этажей
       var r=rng(seed>>>0);d.goal=15;d.speed=0.7+r()*0.2;d.alt=true;d.wind=r()<0.5?0.25:0;d.width=0.6;d.demo=false;
+      if(l<=8){d.goal=12;d.speed-=0.15;d.wind=0;d.width=0.62}   // с 1.0.8 задача дня легче
     }else if(typeof isHard==="function"&&isHard(l)&&l>1){d.speed*=1.12}
     d.seed=(seed!=null?seed:l*7919+31)>>>0;
     return d;

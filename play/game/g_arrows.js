@@ -103,7 +103,7 @@
     for(var y=y1;y<=y2;y++)for(var x=x1;x<=x2;x++)out.push(col[y*p.w+x]);p.w=x2-x1+1;p.h=y2-y1+1;return out}
   function picAt(l,seed){return seed!=null?Math.floor(mulberry(seed*31+7)()*PICS.length):(l-1)%PICS.length}
   function gen(l,seed){
-    var p=plan(seed!=null&&!window.jcMode?16:l),pi=picAt(l,seed),P=PICS[pi];
+    var p=plan(seed!=null&&!window.jcMode&&l>8?16:l),pi=picAt(l,seed),P=PICS[pi];
     var first=l===1&&seed==null;if(first)p={w:7,h:6,max:6,deep:.2}; // первый уровень: сердце из нескольких стрелок
     if(typeof isHard==="function"&&isHard(l)&&seed==null){p.w++;p.h++}
     else if(l>8&&l%4===1&&seed==null){p.deep*=.55} // передышка: уровень попроще после трудных
@@ -115,7 +115,7 @@
     // стрелкам одного цвета рядом не лежать
     var own=new Int16Array(p.w*p.h).fill(-1);best.A.forEach(function(a,i){a.c.forEach(function(c){own[c]=i})});
     best.A.forEach(function(a,i){var ban={};a.c.forEach(function(c){for(var d=0;d<4;d++){var x=c%p.w+DX[d],y=((c/p.w)|0)+DY[d];if(x<0||y<0||x>=p.w||y>=p.h)continue;var o=own[y*p.w+x];if(o>=0&&o<i)ban[best.A[o].k]=1}});
-      var ks=[0,1,2,3,4,5].sort(function(){return r()-.5});a.k=ks.filter(function(k){return !ban[k]})[0];if(a.k==null)a.k=ks[0]});
+      var ks=[0,1,2,3,4,5].map(function(v){return [r(),v]}).sort(function(a,b){return a[0]-b[0]}).map(function(v){return v[1]});a.k=ks.filter(function(k){return !ban[k]})[0];if(a.k==null)a.k=ks[0]});
     return {w:p.w,h:p.h,col:col,A:best.A,pic:P.n,demo:l===1&&seed==null}}
 
   // ───────── Виды ─────────

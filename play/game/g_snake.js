@@ -54,7 +54,7 @@
     return {N:7,apples:5,walls:7,len:4,slack:2}}
   function gen(l,seed){
     if(l===1&&seed==null)return {N:5,walls:[],apples:[12+1],body:[11,10],limit:10,opt:2,demo:true};
-    var p=plan(seed!=null&&!window.jcMode?20:l),r=mulberry((seed!=null?seed:l*7919+5)>>>0);
+    var p=plan(seed!=null&&!window.jcMode&&l>8?20:l),r=mulberry((seed!=null?seed:l*7919+5)>>>0);
     if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>5)p.slack=Math.max(1,p.slack-2);
     for(var tries=0;tries<400;tries++){
       var N=p.N,walls=new Array(N*N).fill(0),free=function(k){return !walls[k]},taken={};

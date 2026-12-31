@@ -53,7 +53,7 @@
     if(l<=15)return {c:5,e:2,hid:1};if(l<=25)return {c:6,e:2,hid:1};if(l<=40)return {c:7,e:2,hid:2};return {c:8,e:2,hid:2}}
   function gen(l,seed){
     if(l===1&&seed==null)return {T:[[0,0,0,1],[1,1,1,0],[]],hid:[],opt:3,demo:true};
-    var p=plan(seed!=null&&!window.jcMode?12:l),r=mulberry((seed!=null?seed:l*7919+3)>>>0);
+    var p=plan(seed!=null&&!window.jcMode&&l>8?12:l),r=mulberry((seed!=null?seed:l*7919+3)>>>0);
     if(typeof isHard==="function"&&isHard(l)&&seed==null&&l>5)p.c=Math.min(8,p.c+1);
     for(var tries=0;tries<60;tries++){
       var all=[];for(var c=0;c<p.c;c++)for(var k=0;k<CAP;k++)all.push(c);
